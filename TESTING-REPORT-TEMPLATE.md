@@ -2,8 +2,9 @@
 - [ ] Works for me
 - [ ] Works with issues
 - [ ] Does not start / crashes / unusable
-- Tested candidate zip SHA-256 (expected `5EA700350C841BCF218CBA86B130726C75790417CCB59F1AD72438D96BCB7306`):
-- Also tested stable nacho-v1.0.9? Yes / No - same result? Yes / No / N/A:
+- Tested package: [ ] test build `nacho-public-test-20261218.zip` (SHA-256 `052C828185D4EC3BF9DDC90710BCE1AAE392A03099140D15CC3934DBFFEDA32D`) / [ ] stable `nacho-v1.0.10`
+- Actual zip SHA-256:
+- Also tested stable `nacho-v1.0.10`? Yes / No - same result? Yes / No / N/A:
 
 ## System
 - GPU model + VRAM:
@@ -15,9 +16,11 @@
 
 ## What I tested
 - Fresh extract folder / cache state (clean or existing):
-- Launcher checks passed: theme cycle / theme persists after restart / PLAY / Saves / Open logs / Backup / Advanced / About:
-- Theme used (`nacho-theme.ini`):
+- Launcher checks passed: GPU auto-detect / Options overlay (frame rate, stream budget, controls/prompts) / theme cycle + persists / PLAY / Saves / Open logs / Backup / About:
+- Options changed and files written (`options.ini`, `user.env`, `nacho-theme.ini`):
 - Game scene/route and how long played:
+- Any visual issues (stale fog/cloud tiles, holes, lighting, flicker):
+- Any hitch, pop-in, crash, device removal or hang:
 - Any `user.env` edits:
 
 ## What happened
@@ -25,5 +28,5 @@
 - Actual / exact error / exit code:
 - Steps to reproduce:
 - Screenshots or video (attach):
-- Logs attached (`logs\play.log`, `logs\play-out.log`, `data\7952987A\crashes.log`, `nacho-theme.ini`, `nacho-build-record.txt`):
+- Logs attached (`logs\play.log`, `data\7952987A\crashes.log`, `options.ini`, `user.env`, `nacho-theme.ini`, `nacho-build-record.txt`):
 - I reviewed logs/screenshots for personal info and game files are not included: Yes / No

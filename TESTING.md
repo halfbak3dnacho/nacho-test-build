@@ -1,18 +1,18 @@
-# Nacho low-tier public testing guide (2026-12-18 builds)
+# Nacho low-tier public testing guide (2026-12-18 test build)
 
 This is the public **test build** repository for untested low-tier `nacho` updates. The stable
 low-tier build stays at
 [halfbak3dnacho/nacho release nacho-v1.0.10](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.10).
 
-**Everything here is UNTESTED on RDNA 1 hardware.** Offline unit/contract tests and code review
+**This test build is UNTESTED on RDNA 1 hardware.** Offline unit/contract tests and code review
 passed only. No FPS, performance, stability or visual claim is made. Keep `nacho-low-tier.zip` as
 your default/fallback and roll back if anything misbehaves.
 
 ## What you can test
 
-Release: [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218)
+Release (only build): [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218)
 
-### Combined test build
+### Test build
 - File: `nacho-public-test-20261218.zip`
   - size: 84,194,036 bytes
   - SHA-256: `052C828185D4EC3BF9DDC90710BCE1AAE392A03099140D15CC3934DBFFEDA32D`
@@ -60,11 +60,11 @@ Release: [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-b
    - GPU / TIER row shows your actual GPU (auto-detected; discrete preferred on hybrid laptops).
    - Options overlay: click Frame rate (30/40/60), Stream budget (2500/2000 MB), Controls/prompts
      (Auto follow device / Xbox pad / PlayStation pad / Keyboard + mouse), FSR frame generation
-     (default/3.1 on combined package). Confirm `options.ini` / `user.env` update and survive a
+     (default/3.1 in this test package). Confirm `options.ini` / `user.env` update and survive a
      launcher restart. 2000 MB lowers streaming and textures may pop in; 2500 MB is the default.
    - Themes cycle/persist in `nacho-theme.ini`; Saves, Open logs, Backup (game closed), About work.
    - PLAY starts the game with frame generation still forced OFF and no new crash/hang.
-5. **Engine candidate checks (combined build):**
+5. **Engine candidate checks (this test build):**
    - First run/menu: let it warm completely, exit normally, then run again warm.
    - Compare with stable on the same route/save/settings: stale fog/cloud tiles in open sky
      (view-slack), hitches/pop-in on first use or background fill, any new visual holes/artifacts,

@@ -4,16 +4,18 @@ This is the public **test build** repository for untested low-tier `nacho` updat
 the stable release**. The stable low-tier build stays at
 [halfbak3dnacho/nacho release nacho-v1.0.10](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.10).
 
-> **All builds here are UNTESTED on RDNA 1 hardware.** They passed offline unit/contract tests and
+> **This test build is UNTESTED on RDNA 1 hardware.** It passed offline unit/contract tests and
 > code review only. No FPS, performance, stability or visual claim is made. Keep the standard
 > package as your default/fallback: [nacho-low-tier.zip](https://github.com/halfbak3dnacho/nacho/releases/download/nacho-v1.0.10/nacho-low-tier.zip).
 
-## Release: [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218)
+## Release (single build): [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218)
 
-This build uses the updated **Play Nacho Launcher v3** (`Play Nacho Launcher.exe`, 96,768 bytes,
-SHA-256 `C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176`).
+There is one test build to download. It includes the updated **Play Nacho Launcher v3**
+(`Play Nacho Launcher.exe`, 96,768 bytes, SHA-256
+`C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176`) and the rebuilt engine
+together.
 
-### Combined test build
+### Test build
 - Asset: [`nacho-public-test-20261218.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261218/nacho-public-test-20261218.zip)
   - size: 84,194,036 bytes
   - SHA-256: `052C828185D4EC3BF9DDC90710BCE1AAE392A03099140D15CC3934DBFFEDA32D`
@@ -45,5 +47,5 @@ RDNA 1 testers (RX 5000 series / related RDNA 1 Radeon Pro cards; 6-8 GB target)
   [upstream stable source notes](https://github.com/halfbak3dnacho/nacho/blob/main/SOURCE.md).
 - Launcher source: `brother-build\launcher\nacho-v3\NachoLauncher.cs` (GPL-3.0-or-later);
   stable launcher source is in [halfbak3dnacho/nacho `launcher/`](https://github.com/halfbak3dnacho/nacho/tree/main/launcher).
-- These test packages contain no game files. Not affiliated with Rockstar Games or Take-Two
+- This test package contains no game files. Not affiliated with Rockstar Games or Take-Two
   Interactive.
