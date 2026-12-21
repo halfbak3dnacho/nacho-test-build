@@ -8,28 +8,53 @@ the stable release**. The stable low-tier build stays at
 > code review only. No FPS, performance, stability or visual claim is made. Keep the standard
 > package as your default/fallback: [nacho-low-tier.zip](https://github.com/halfbak3dnacho/nacho/releases/download/nacho-v1.0.10/nacho-low-tier.zip).
 
-## Release (single build): [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218)
-
-There is one test build to download. It includes the updated **Play Nacho Launcher v3**
-(`Play Nacho Launcher.exe`, 96,768 bytes, SHA-256
-`C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176`) and the rebuilt engine
-together.
+## Latest release: [nacho-testing-20261221](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261221)
 
 ### Test build
-- Asset: [`nacho-public-test-20261218.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261218/nacho-public-test-20261218.zip)
-  - size: 84,194,036 bytes
-  - SHA-256: `052C828185D4EC3BF9DDC90710BCE1AAE392A03099140D15CC3934DBFFEDA32D`
-- Sidecar: [`nacho-public-test-20261218.sha256.txt`](nacho-public-test-20261218.sha256.txt)
-- Engine `bin\larp.exe` (16,671,232 bytes, SHA-256
-  `A86A99661AF3553E5FEB291261E00C594101D4D6325C6B0F578D6B8059644704`): LumeGX 1.0.8
-  (`d9b9e5e`) rebuilt with:
-  - **F1** (#3349 unasked blob-only pipeline skip + #5242 background fill lane, Windows AMD only)
-  - **F5** parallel DXC build pool (build-time only; 162 official shader-replace files unchanged)
-  - **view-slack** 4 KiB typed-buffer view slack (intended stale fog/cloud fix; no shader change)
-  - dstorage exact-fill test only (LumeGX 1.0.8 already handled it)
-- Launcher: updated v3 with **GPU / TIER auto-detect** and **Options overlay** (frame rate,
-  stream budget, controls/prompts including Auto follow device), plus themes and
-  Saves / Open logs / Backup / Theme / Options / About.
+- Asset: [`nacho-public-test-20261221.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261221/nacho-public-test-20261221.zip)
+  - size: 85,466,206 bytes
+  - SHA-256: `53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5`
+- Sidecar: [`nacho-public-test-20261221.sha256.txt`](nacho-public-test-20261221.sha256.txt)
+- Engine `bin\larp.exe` (16,675,840 bytes, SHA-256
+  `3B041EF299A7A176433E0720A8E72A04295993E6219DDCF0CE079CFCE985C74C`): LumeGX 1.0.8
+  (`d9b9e5e`) rebuilt with the same F1 / F5 / view-slack / dstorage-test patches as 2026-12-18,
+  plus commit `9a411b6`:
+  - **Series S 1080p swap-chain cap** (ported from our high-tier layer): with no explicit
+    `LARP_RESOLUTION` / `settings.ini` resolution, the implicit swap chain is capped at
+    1920x1080 instead of being inflated to 3840x2160 by the Series S 4K UI overlay plane
+    (the scene is 1920x1080). Fixes Game Bar window recordings showing the picture only in
+    the top-left corner and removes the wasted 4K present/upscale step. Explicit resolutions
+    still set the swap-chain size exactly.
+  - **Ambient fill exposure scaling**: the fallback fill (and its sky share) is scaled by
+    `2^-exposure-ceiling`, so it is a share of the shown mean light instead of being
+    multiplied up to 8x on screen by the title's +3 EV exposure ceiling (which made even
+    `LARP_AMBIENT_FILL=0.005` wash rooms out white).
+  - **Traced screen-probe bounce light now OFF by default**: turning it off removed the
+    flashing bright blocks/patches around lamps and doorways reported on RX 5600 XT; the
+    ambient fill draws instead. `LARP_SCREEN_PROBES_TRACE=1` (or `on/true/yes`) re-enables
+    it, `LARP_SCREEN_PROBES_GAIN=0..8` (default 1) scales it, and sky/door-exit light taken
+    from last frame's colour is capped at 4x the mean sky luminance.
+  - Tests: larp-gpu 187 passed / 14 ignored; larp-hle 224 passed / 5 ignored; release
+    `--help` exit 0; Haiku review APPROVE. 162 official shader-replace files unchanged.
+- Launcher: unchanged from 2026-12-18 - `Play Nacho Launcher.exe` (96,768 bytes, SHA-256
+  `C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176`), v3 with GPU / TIER
+  auto-detect and Options overlay.
+
+### Source assets (GPL-3.0-or-later, see LICENSE)
+- [`nacho-lume-engine-source-9a411b6.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261221/nacho-lume-engine-source-9a411b6.zip)
+  - 17,525,153 bytes - complete corresponding source of the engine `bin\larp.exe` above
+    (`git archive` of commit `9a411b6` = LumeGX 1.0.8 `d9b9e5e` + F1/F5 `f760c72` +
+    view-slack `1954383` + dstorage test `ae7bd77` + this build's changes).
+- [`nacho-launcher-v3-source.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261221/nacho-launcher-v3-source.zip)
+  - 84,901 bytes - Play Nacho Launcher v3 source (`NachoLauncher.cs`, `MakeIcon.cs`,
+    `build.ps1`, `app.manifest`, assets, test scripts, `SOURCE-NOTE.txt`).
+
+## Previous test build: [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218)
+
+Kept for rollback/comparison. `nacho-public-test-20261218.zip` (84,194,036 bytes, SHA-256
+`052C828185D4EC3BF9DDC90710BCE1AAE392A03099140D15CC3934DBFFEDA32D`), engine `bin\larp.exe`
+16,671,232 bytes SHA-256 `A86A99661AF3553E5FEB291261E00C594101D4D6325C6B0F578D6B8059644704`
+(LumeGX 1.0.8 + F1/F5 + view-slack + dstorage test), same v3 launcher.
 
 ## Please test and report
 
@@ -42,10 +67,12 @@ RDNA 1 testers (RX 5000 series / related RDNA 1 Radeon Pro cards; 6-8 GB target)
 
 ## Source and license
 
-- Engine source: clean LumeGX 1.0.8 by gabztoo and contributors (GPL-3.0-or-later) plus the
-  candidate patches tracked in the local build record (`nacho-build-record.txt` in the zip); see
-  [upstream stable source notes](https://github.com/halfbak3dnacho/nacho/blob/main/SOURCE.md).
-- Launcher source: `brother-build\launcher\nacho-v3\NachoLauncher.cs` (GPL-3.0-or-later);
-  stable launcher source is in [halfbak3dnacho/nacho `launcher/`](https://github.com/halfbak3dnacho/nacho/tree/main/launcher).
+- Engine: modified LumeGX 1.0.8 by gabztoo and contributors (GPL-3.0-or-later), plus the
+  candidate patches and commit `9a411b6` listed above; complete corresponding source is the
+  `nacho-lume-engine-source-9a411b6.zip` release asset. Upstream stable source notes:
+  [halfbak3dnacho/nacho SOURCE.md](https://github.com/halfbak3dnacho/nacho/blob/main/SOURCE.md).
+- Launcher: `Play Nacho Launcher.exe` source is the `nacho-launcher-v3-source.zip` release
+  asset (GPL-3.0-or-later); the unchanged upstream `LumeGX Launcher.exe` (LumeGX Vista by
+  dgm21, GPL-3.0-or-later) is bundled as-is in the package.
 - This test package contains no game files. Not affiliated with Rockstar Games or Take-Two
   Interactive.

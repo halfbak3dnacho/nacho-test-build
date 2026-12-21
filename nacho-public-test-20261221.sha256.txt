@@ -1,0 +1,12 @@
+nacho public combined test build 2026-12-21 (untested, feedback wanted)
+Zip: nacho-public-test-20261221.zip
+Zip bytes: 85466206
+Zip SHA-256: 53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5
+Entries: 200 (files + empty dirs), forward-slash paths, root nacho-public-test-20261221/
+Engine: bin/larp.exe 16,675,840 bytes SHA-256 3B041EF299A7A176433E0720A8E72A04295993E6219DDCF0CE079CFCE985C74C
+Launcher: Play Nacho Launcher.exe 96,768 bytes SHA-256 C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176 (unchanged)
+Engine: LumeGX 1.0.8 d9b9e5e + F1/F5 + view-slack + dstorage exact-fill test + 9a411b6 (Series S 1080p swap-chain cap; ambient fill exposure scaling; traced screen-probe light off by default with gain/clamp).
+Shaders: 162 official LumeGX 1.0.8 shader-replace files unchanged.
+Source assets (GPL-3.0-or-later): nacho-lume-engine-source-9a411b6.zip (17,525,153 bytes); nacho-launcher-v3-source.zip (84,901 bytes)
+Status: offline unit tests pass (larp-gpu 187/0/14, larp-hle 224/0/5); Haiku APPROVE; NOT hardware-tested on RDNA 1; no performance/visual claim.
+Fallback: standard nacho-low-tier.zip (nacho-v1.0.10) or previous test build 2026-12-18.
