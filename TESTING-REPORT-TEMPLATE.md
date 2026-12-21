@@ -2,7 +2,7 @@
 - [ ] Works for me
 - [ ] Works with issues
 - [ ] Does not start / crashes / unusable
-- Tested package: [ ] test build `nacho-test-build-2026-12-21.zip` (SHA-256 `53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5`) / [ ] previous test build `nacho-public-test-20261218.zip` / [ ] stable `nacho-v1.0.10`
+- Tested package: [ ] test build `nacho-test-build-2026-12-21.zip` (SHA-256 `DE94B7B94D36A9077965526159304400D2D381B69D84D68CDAF4307E63E22FFF`) / [ ] previous test build `nacho-public-test-20261218.zip` / [ ] stable `nacho-v1.0.10`
 - Actual zip SHA-256:
 - Also tested stable `nacho-v1.0.10`? Yes / No - same result? Yes / No / N/A:
 

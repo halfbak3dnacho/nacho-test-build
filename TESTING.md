@@ -13,13 +13,13 @@ and drivers are not yet validated and no FPS, performance or broad stability cla
 
 Latest release: [nacho-test-2026-12-21](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-21)
 
-Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM-DD.zip` and `nacho-test-build-YYYY-MM-DD.sha256.txt`; the earlier 2026-12-18 build keeps its original names. The 2026-12-21 zip is the same file first published as `nacho-public-test-20261221.zip`.
+Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM-DD.zip` and `nacho-test-build-YYYY-MM-DD.sha256.txt`; the earlier 2026-12-18 build keeps its original names. The 2026-12-21 zip keeps the internal archive root `nacho-public-test-20261221/`; it was rebuilt with the bundled README/build-record text updated to the tested wording (engine, launcher, shaders and all other files unchanged; 5 .txt files changed).
 (previous: [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218))
 
 ### Test build
 - File: `nacho-test-build-2026-12-21.zip`
-  - size: 85,466,206 bytes
-  - SHA-256: `53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5`
+  - size: 85,466,165 bytes
+  - SHA-256: `DE94B7B94D36A9077965526159304400D2D381B69D84D68CDAF4307E63E22FFF`
   - download: [nacho-test-build-2026-12-21.zip](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-21/nacho-test-build-2026-12-21.zip)
 - Sidecar: [`nacho-test-build-2026-12-21.sha256.txt`](nacho-test-build-2026-12-21.sha256.txt)
 - Engine `bin\larp.exe` (16,675,840 bytes, SHA-256
@@ -63,7 +63,7 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
    ```powershell
    Get-FileHash .\nacho-test-build-2026-12-21.zip -Algorithm SHA256
    ```
-   It must match `53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5`.
+   It must match `DE94B7B94D36A9077965526159304400D2D381B69D84D68CDAF4307E63E22FFF`.
    Or: `certutil -hashfile nacho-test-build-2026-12-21.zip SHA256`.
 2. **Extract to a new empty folder** (for example `C:\nacho-test-20261221`). Do not extract over
    your stable `nacho` folder or your game folder. Close the game first; keep your stable

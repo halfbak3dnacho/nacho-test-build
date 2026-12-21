@@ -12,7 +12,7 @@ the stable release**. The stable low-tier build stays at
 
 ## Latest release: [nacho-test-2026-12-21](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-21)
 
-Naming: test builds use `nacho-test-YYYY-MM-DD` (release tag), `nacho-test-build-YYYY-MM-DD.zip` and `nacho-test-build-YYYY-MM-DD.sha256.txt`. The earlier 2026-12-18 test build keeps its original names. The 2026-12-21 zip is the same file that was first published as `nacho-public-test-20261221.zip` (same size and SHA-256); its internal archive root is still `nacho-public-test-20261221/`.
+Naming: test builds use `nacho-test-YYYY-MM-DD` (release tag), `nacho-test-build-YYYY-MM-DD.zip` and `nacho-test-build-YYYY-MM-DD.sha256.txt`. The earlier 2026-12-18 test build keeps its original names. The 2026-12-21 zip keeps the internal archive root `nacho-public-test-20261221/`; it was rebuilt with the bundled README/build-record text updated to the tested wording (engine, launcher, shaders and all other files unchanged; 5 .txt files changed).
 
 **Status:** first hardware run on RDNA 1 (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM) — launches,
 runs in the world and is playable. Feedback is still wanted, especially on the lighting defaults,
@@ -20,8 +20,8 @@ Game Bar recording and other RDNA 1 cards.
 
 ### Test build
 - Asset: [`nacho-test-build-2026-12-21.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-21/nacho-test-build-2026-12-21.zip)
-  - size: 85,466,206 bytes
-  - SHA-256: `53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5`
+  - size: 85,466,165 bytes
+  - SHA-256: `DE94B7B94D36A9077965526159304400D2D381B69D84D68CDAF4307E63E22FFF`
 - Sidecar: [`nacho-test-build-2026-12-21.sha256.txt`](nacho-test-build-2026-12-21.sha256.txt)
 - Engine `bin\larp.exe` (16,675,840 bytes, SHA-256
   `3B041EF299A7A176433E0720A8E72A04295993E6219DDCF0CE079CFCE985C74C`): LumeGX 1.0.8
