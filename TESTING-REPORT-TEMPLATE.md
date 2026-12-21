@@ -17,7 +17,7 @@
 ## What I tested
 - Fresh extract folder / cache state (clean or existing):
 - Launcher checks passed: GPU auto-detect / Options overlay (frame rate, stream budget, controls/prompts) / theme cycle + persists / PLAY / Saves / Open logs / Backup / About:
-- Options changed and files written (`options.ini`, `user.env`, `nacho-theme.ini`):
+-Options changed and files written (`options.ini` and `nacho-theme.ini` exist only after changing an option or cycling the theme; `launcher.ini` is created on first PLAY):
 - Game scene/route and how long played:
 - Any visual issues (stale fog/cloud tiles, holes, lighting, flicker):
 - Any hitch, pop-in, crash, device removal or hang:
@@ -28,5 +28,5 @@
 - Actual / exact error / exit code:
 - Steps to reproduce:
 - Screenshots or video (attach):
-- Logs attached (`logs\play.log`, `data\7952987A\crashes.log`, `options.ini`, `user.env`, `nacho-theme.ini`, `nacho-build-record.txt`):
+- Logs attached: `logs\play.log`, `user.env`, `nacho-build-record.txt`; `options.ini`, `nacho-theme.ini`, `launcher.ini` if present; `data\7952987A\crashes.log` only if present:`
 - I reviewed logs/screenshots for personal info and game files are not included: Yes / No
