@@ -10,17 +10,19 @@ the stable release**. The stable low-tier build stays at
 > made. Keep the standard package as your default/fallback:
 > [nacho-low-tier.zip](https://github.com/halfbak3dnacho/nacho/releases/download/nacho-v1.0.10/nacho-low-tier.zip).
 
-## Latest release: [nacho-testing-20261221](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261221)
+## Latest release: [nacho-test-2026-12-21](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-21)
+
+Naming: test builds use `nacho-test-YYYY-MM-DD` (release tag), `nacho-test-build-YYYY-MM-DD.zip` and `nacho-test-build-YYYY-MM-DD.sha256.txt`. The earlier 2026-12-18 test build keeps its original names. The 2026-12-21 zip is the same file that was first published as `nacho-public-test-20261221.zip` (same size and SHA-256); its internal archive root is still `nacho-public-test-20261221/`.
 
 **Status:** first hardware run on RDNA 1 (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM) — launches,
 runs in the world and is playable. Feedback is still wanted, especially on the lighting defaults,
 Game Bar recording and other RDNA 1 cards.
 
 ### Test build
-- Asset: [`nacho-public-test-20261221.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261221/nacho-public-test-20261221.zip)
+- Asset: [`nacho-test-build-2026-12-21.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-21/nacho-test-build-2026-12-21.zip)
   - size: 85,466,206 bytes
   - SHA-256: `53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5`
-- Sidecar: [`nacho-public-test-20261221.sha256.txt`](nacho-public-test-20261221.sha256.txt)
+- Sidecar: [`nacho-test-build-2026-12-21.sha256.txt`](nacho-test-build-2026-12-21.sha256.txt)
 - Engine `bin\larp.exe` (16,675,840 bytes, SHA-256
   `3B041EF299A7A176433E0720A8E72A04295993E6219DDCF0CE079CFCE985C74C`): LumeGX 1.0.8
   (`d9b9e5e`) rebuilt with the same F1 / F5 / view-slack / dstorage-test patches as 2026-12-18,
@@ -47,11 +49,11 @@ Game Bar recording and other RDNA 1 cards.
   auto-detect and Options overlay.
 
 ### Source assets (GPL-3.0-or-later, see LICENSE)
-- [`nacho-lume-engine-source-9a411b6.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261221/nacho-lume-engine-source-9a411b6.zip)
+- [`nacho-lume-engine-source-9a411b6.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-21/nacho-lume-engine-source-9a411b6.zip)
   - 17,525,153 bytes - complete corresponding source of the engine `bin\larp.exe` above
     (`git archive` of commit `9a411b6` = LumeGX 1.0.8 `d9b9e5e` + F1/F5 `f760c72` +
     view-slack `1954383` + dstorage test `ae7bd77` + this build's changes).
-- [`nacho-launcher-v3-source.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261221/nacho-launcher-v3-source.zip)
+- [`nacho-launcher-v3-source.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-21/nacho-launcher-v3-source.zip)
   - 84,901 bytes - Play Nacho Launcher v3 source (`NachoLauncher.cs`, `MakeIcon.cs`,
     `build.ps1`, `app.manifest`, assets, test scripts, `SOURCE-NOTE.txt`).
 

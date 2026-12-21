@@ -11,15 +11,17 @@ and drivers are not yet validated and no FPS, performance or broad stability cla
 
 ## What you can test
 
-Latest release: [nacho-testing-20261221](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261221)
+Latest release: [nacho-test-2026-12-21](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-21)
+
+Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM-DD.zip` and `nacho-test-build-YYYY-MM-DD.sha256.txt`; the earlier 2026-12-18 build keeps its original names. The 2026-12-21 zip is the same file first published as `nacho-public-test-20261221.zip`.
 (previous: [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218))
 
 ### Test build
-- File: `nacho-public-test-20261221.zip`
+- File: `nacho-test-build-2026-12-21.zip`
   - size: 85,466,206 bytes
   - SHA-256: `53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5`
-  - download: [nacho-public-test-20261221.zip](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261221/nacho-public-test-20261221.zip)
-- Sidecar: [`nacho-public-test-20261221.sha256.txt`](nacho-public-test-20261221.sha256.txt)
+  - download: [nacho-test-build-2026-12-21.zip](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-21/nacho-test-build-2026-12-21.zip)
+- Sidecar: [`nacho-test-build-2026-12-21.sha256.txt`](nacho-test-build-2026-12-21.sha256.txt)
 - Engine `bin\larp.exe` (16,675,840 bytes, SHA-256
   `3B041EF299A7A176433E0720A8E72A04295993E6219DDCF0CE079CFCE985C74C`): LumeGX 1.0.8
   (`d9b9e5e`) + F1 (#3349 blob-only skip + #5242 fill lane, AMD Windows only) + F5 (parallel DXC
@@ -59,10 +61,10 @@ Latest release: [nacho-testing-20261221](https://github.com/halfbak3dnacho/nacho
 
 1. **Verify the download.** In PowerShell:
    ```powershell
-   Get-FileHash .\nacho-public-test-20261221.zip -Algorithm SHA256
+   Get-FileHash .\nacho-test-build-2026-12-21.zip -Algorithm SHA256
    ```
    It must match `53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5`.
-   Or: `certutil -hashfile nacho-public-test-20261221.zip SHA256`.
+   Or: `certutil -hashfile nacho-test-build-2026-12-21.zip SHA256`.
 2. **Extract to a new empty folder** (for example `C:\nacho-test-20261221`). Do not extract over
    your stable `nacho` folder or your game folder. Close the game first; keep your stable
    package/saves as backup.

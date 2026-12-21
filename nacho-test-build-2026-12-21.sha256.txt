@@ -1,5 +1,5 @@
 nacho public combined test build 2026-12-21 (tested on RDNA 1: runs and is playable; feedback wanted)
-Zip: nacho-public-test-20261221.zip
+Zip: nacho-test-build-2026-12-21.zip
 Zip bytes: 85466206
 Zip SHA-256: 53AF867F0E4A79E95C380861AD4D77AFC3FCCDCCAB5306D758D80BB89788C3F5
 Entries: 200 (files + empty dirs), forward-slash paths, root nacho-public-test-20261221/
