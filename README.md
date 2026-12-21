@@ -1,14 +1,20 @@
 # nacho public test builds (RDNA 1 low-tier)
 
-This is the public **test build** repository for untested low-tier `nacho` updates. It is **not
+This is the public **test build** repository for low-tier `nacho` updates. It is **not
 the stable release**. The stable low-tier build stays at
 [halfbak3dnacho/nacho release nacho-v1.0.10](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.10).
 
-> **This test build is UNTESTED on RDNA 1 hardware.** It passed offline unit/contract tests and
-> code review only. No FPS, performance, stability or visual claim is made. Keep the standard
-> package as your default/fallback: [nacho-low-tier.zip](https://github.com/halfbak3dnacho/nacho/releases/download/nacho-v1.0.10/nacho-low-tier.zip).
+> **Tested on RDNA 1 hardware** (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM): this build launches,
+> runs in the world and is playable. It is still a test build — feedback is wanted, other RDNA 1
+> cards and drivers are not yet validated, and no FPS, performance or broad stability claim is
+> made. Keep the standard package as your default/fallback:
+> [nacho-low-tier.zip](https://github.com/halfbak3dnacho/nacho/releases/download/nacho-v1.0.10/nacho-low-tier.zip).
 
 ## Latest release: [nacho-testing-20261221](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261221)
+
+**Status:** first hardware run on RDNA 1 (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM) — launches,
+runs in the world and is playable. Feedback is still wanted, especially on the lighting defaults,
+Game Bar recording and other RDNA 1 cards.
 
 ### Test build
 - Asset: [`nacho-public-test-20261221.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-testing-20261221/nacho-public-test-20261221.zip)
