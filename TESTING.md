@@ -61,13 +61,12 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
   - 162 official shader-replace files unchanged.
 - Launcher: `Play Nacho Launcher.exe` (96,768 bytes, SHA-256
   `C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176`), unchanged from 2026-12-21.
-- Whole build + source (GPL-3.0-or-later):
-  [halfbak3dnacho/nacho-low-tier](https://github.com/halfbak3dnacho/nacho-low-tier) - the
-  playable r2 build at the repository root plus engine `54d687f` and launcher v3 source
-  (`launcher/`); green **Code** -> **Download ZIP** gets the whole build. The release
-  assets `nacho-lume-engine-source-54d687f.zip` (17,533,832 bytes, SHA-256
+- Source (GPL-3.0-or-later): `nacho-lume-engine-source-54d687f.zip` (17,533,832 bytes, SHA-256
   `158D41437707E230430BAB6E6BBC04676EFAE05CB5F1B8FBF9F9479D7A57A772`) and
-  `nacho-launcher-v3-source.zip` (84,901 bytes) remain for reference.
+  `nacho-launcher-v3-source.zip` (84,901 bytes) on the same release. The stable v1.0.11
+  whole build is downloadable from the public repo
+  [halfbak3dnacho/nacho-low-tier](https://github.com/halfbak3dnacho/nacho-low-tier) (green
+  **Code** -> **Download ZIP**).
 
 ## Who can help
 
