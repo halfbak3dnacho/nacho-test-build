@@ -80,7 +80,7 @@ samples with `two ~ 2^e` and no layout/no-view WARN; Step 2 = only then add
 ### Source assets and public build repository (GPL-3.0-or-later, see LICENSE)
 
 **Stable whole build (green Code -> Download ZIP):**
-[halfbak3dnacho/nacho-low-tier](https://github.com/halfbak3dnacho/nacho-low-tier) holds
+[halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1) holds
 the stable v1.0.11 low-tier build (engine `9a411b6` + Play Nacho Launcher v3), package
 files at the repository root; click the green **Code** button and choose **Download ZIP**
 to download the whole stable build.

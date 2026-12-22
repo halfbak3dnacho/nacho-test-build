@@ -65,7 +65,7 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
   `158D41437707E230430BAB6E6BBC04676EFAE05CB5F1B8FBF9F9479D7A57A772`) and
   `nacho-launcher-v3-source.zip` (84,901 bytes) on the same release. The stable v1.0.11
   whole build is downloadable from the public repo
-  [halfbak3dnacho/nacho-low-tier](https://github.com/halfbak3dnacho/nacho-low-tier) (green
+  [halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1) (green
   **Code** -> **Download ZIP**).
 
 ## Who can help
