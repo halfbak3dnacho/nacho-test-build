@@ -1,0 +1,70 @@
+# Source, provenance and license (nacho test builds)
+
+This repository holds the public test builds of **nacho**, the low-tier RDNA 1 build for AMD
+Radeon RX 5000 series and related RDNA 1 Radeon Pro cards, together with their corresponding
+source code under `source/`. Source code only: no game files, no compiled binaries, no saves.
+
+The stable v1.0.11 build (engine `9a411b6` + Play Nacho Launcher v3) lives in
+[halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1): source in the
+repository (tag `nacho-v1.0.11`), compiled package as the `nacho-low-tier.zip` release asset.
+
+## Current test build: 2026-12-22-r2 (engine `54d687f`)
+
+| Part | Source in this repository | Built binary (in the r2 zip) |
+| --- | --- | --- |
+| Engine `bin\larp.exe` | `source/engine/` - LumeGX 1.0.8 workspace at commit `54d687f` | 16,716,800 bytes, SHA-256 `25B2D403E2CEE7AF07428A1FC9EB54847BCF3DF677CC48F7574BCA3B632E5922` |
+| Launcher `Play Nacho Launcher.exe` | `source/launcher/` - Play Nacho Launcher v3 source | 96,768 bytes, SHA-256 `C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176` |
+
+`source/engine/` is the full engine workspace (`apps/`, `crates/`, `shaders/`, `locales/`,
+`docs/`, `tools/`, Cargo files, `rust-toolchain.toml`); the upstream `.github/` release workflow
+and issue templates are not part of this fork's source tree. `source/launcher/` is the launcher
+v3 source (unchanged between the stable build and the test builds). The release source zips
+(`nacho-lume-engine-source-54d687f.zip`, `nacho-launcher-v3-source.zip`) are snapshots of the
+same source.
+
+### Engine commits on top of LumeGX 1.0.8 (`d9b9e5e`)
+
+| Commit | What it does |
+| --- | --- |
+| `f760c72` | F5 parallel DXC build pool + F1 AMD unasked graphics-pipeline skip and fill lane (faster warm loads, fewer first-use pipeline hitches). |
+| `1954383` | Typed buffer SRV/UAV views get 4 KiB slack inside their host copies. |
+| `ae7bd77` | Regression coverage for exact-fill zlib streams (no engine code change). |
+| `9a411b6` | Series S implicit swap chain capped at 1920x1080; ambient fill (and its sky share) scaled by the exposure ceiling; traced screen-probe bounce light OFF by default with gain clamp (`LARP_SCREEN_PROBES_TRACE=1` re-enables). |
+| `417f963` | Exposure guard pass (log real exposure E, optional rise cap) for the white-out; room-mark sky cut in the ambient fill (`LARP_AMBIENT_ROOM_SKY`, default on non-RT hosts); ambient fill log fix. |
+| `54d687f` | Exposure guard follows the pixel draw of `PS_CalculateExposure` (draw, indexed draw, mesh dispatch, execute_indirect graphics/mesh-record paths); capture safety (view bounds check, candidate count, rise refuses more than one candidate or a failed layout check, read-only guard holds the copy). |
+
+### Build
+
+Toolchain pinned by `source/engine/rust-toolchain.toml`: rustc 1.98.1, cargo 1.98.1,
+x86_64-pc-windows-msvc (Visual Studio 2022 C++ Build Tools and Windows 10/11 SDK with `dxc.exe`).
+
+```powershell
+# Engine (run in source\engine) -> target\release\larp.exe (shipped in the package as bin\larp.exe)
+cargo build --release --locked
+
+# Launcher (run in source\launcher) -> dist\Play Nacho Launcher.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
+```
+
+The engine binary is not bit-reproducible across builds; the hashes above identify the binaries
+shipped in the `nacho-test-2026-12-22-r2` release zip. The release zips carry no saves:
+`data\7952987A\` is created as a fresh save on first run.
+
+## Older test builds
+
+- `nacho-test-2026-12-22` (withdrawn, engine `417f963`): source zip attached to that release
+  (`nacho-lume-engine-source-417f963.zip` = `9a411b6` + `417f963`).
+- `nacho-test-2026-12-21` (engine `9a411b6`): the same engine source as the stable build, see
+  [Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1) at tag `nacho-v1.0.11`; release
+  source zip `nacho-lume-engine-source-9a411b6.zip`.
+- `nacho-testing-20261218` (engine before `9a411b6`): source zip attached to that release.
+
+## License
+
+GPL-3.0-or-later; see [LICENSE](LICENSE), `source/engine/LICENSE` and
+`source/launcher/README.md`. Upstream engine: LumeGX-RDNA1 (LumeGX 1.0.8) by gabztoo and
+contributors, https://github.com/gabztoo/LumeGX-RDNA1, commit
+`d9b9e5e787613f529fd77745aad0505a9972d2c5` (tag `v1.0.8`). LumeGX is a modified version of
+larp-amd / larp / VIctory by Marvisak and contributors; the upstream `LICENSE` and `CHANGELOG.md`
+are kept in `source/engine/`. No game files, game code or game assets are included; not
+affiliated with Rockstar Games or Take-Two Interactive.

@@ -2,9 +2,9 @@
 - [ ] Works for me
 - [ ] Works with issues
 - [ ] Does not start / crashes / unusable
-- Tested package: [ ] test build `nacho-test-build-2026-12-21.zip` (SHA-256 `DE94B7B94D36A9077965526159304400D2D381B69D84D68CDAF4307E63E22FFF`) / [ ] previous test build `nacho-public-test-20261218.zip` / [ ] stable `nacho-v1.0.10`
+- Tested package: [ ] test build `nacho-test-build-2026-12-22-r2.zip` (SHA-256 `44FE97924B0A978F2BA6CDDC4E8833BA60D8C47A2CFE67575FF2367701414671`) / [ ] older test build `nacho-test-build-2026-12-21.zip` (SHA-256 `AAC035F131F314A257EB71BA74B5CA8D3EFB64D99B83DE5101C089BA5D3BF1D3`) / [ ] older test build `nacho-public-test-20261218.zip` (SHA-256 `9B3F1CED8E5BC6A2D8C1B7F13311BE8B689049C055831E08EA1AF602FB1B754F`) / [ ] stable `nacho-v1.0.11`
 - Actual zip SHA-256:
-- Also tested stable `nacho-v1.0.10`? Yes / No - same result? Yes / No / N/A:
+- Also tested stable `nacho-v1.0.11`? Yes / No - same result? Yes / No / N/A:
 
 ## System
 - GPU model + VRAM:

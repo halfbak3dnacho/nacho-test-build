@@ -1,8 +1,10 @@
 # nacho public test builds (RDNA 1 low-tier)
 
-This is the public **test build** repository for low-tier `nacho` updates. It is **not
-the stable release**. The stable low-tier build stays at
-[halfbak3dnacho/nacho release nacho-v1.0.11](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.11).
+This is the public **test build** repository for low-tier `nacho` updates: test docs, feedback
+and the **build source** (`source/`). It is **not the stable release**. The stable low-tier build
+(compiled package, no saves) is the
+[nacho-v1.0.11 release of halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/tag/nacho-v1.0.11);
+its source is the Nacho-RDNA1 repository at tag `nacho-v1.0.11`.
 
 > **2026-12-22-r2 build: NOT yet run on hardware by the packager.** It follows the 2026-12-21
 > test build, which was tested on RDNA 1 hardware (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM):
@@ -12,7 +14,7 @@ the stable release**. The stable low-tier build stays at
 > test build - feedback is wanted, other RDNA 1 cards and drivers are not yet validated, and no
 > FPS, performance or broad stability claim is made. Keep the standard package as your
 > default/fallback:
-> [nacho-low-tier.zip](https://github.com/halfbak3dnacho/nacho/releases/download/nacho-v1.0.11/nacho-low-tier.zip).
+> [nacho-low-tier.zip](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/download/nacho-v1.0.11/nacho-low-tier.zip).
 >
 > **The first 2026-12-22 build (engine `417f963`) is withdrawn - do not use it.** Its exposure
 > guard only hooked compute dispatch paths; `PS_CalculateExposure` is a pixel shader, so the log
@@ -33,9 +35,10 @@ samples with `two ~ 2^e` and no layout/no-view WARN; Step 2 = only then add
 
 ### Test build
 - Asset: [`nacho-test-build-2026-12-22-r2.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-22-r2/nacho-test-build-2026-12-22-r2.zip)
-  - size: 85,480,573 bytes
-  - SHA-256: `6B56FE0908132A9987CAD49370E94E01A9A5C3A7FEFED595C01F22CE0EB68B21`
+  - size: 83,420,464 bytes
+  - SHA-256: `44FE97924B0A978F2BA6CDDC4E8833BA60D8C47A2CFE67575FF2367701414671`
 - Sidecar: [`nacho-test-build-2026-12-22-r2.sha256.txt`](nacho-test-build-2026-12-22-r2.sha256.txt)
+- Repacked 2026-12-22: **no saves are included** - `data\` (saves/storage) was removed from the zip and the bundled READMEs now say the game starts with a fresh save; engine, launcher, shaders and all other files are byte-identical to the first publication (same engine/launcher SHAs below) and the new zip size/SHA-256 reflect only that repack.
 - Engine `bin\larp.exe` (16,716,800 bytes, SHA-256
   `25B2D403E2CEE7AF07428A1FC9EB54847BCF3DF677CC48F7574BCA3B632E5922`): LumeGX 1.0.8 (`d9b9e5e`) rebuilt with the F1 / F5 / view-slack /
   dstorage-test patches, `9a411b6` (tested on RDNA 1 in the 2026-12-21 build: Series S 1080p
@@ -77,40 +80,49 @@ samples with `two ~ 2^e` and no layout/no-view WARN; Step 2 = only then add
   `C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176`), v3 with GPU / TIER
   auto-detect and Options overlay.
 
-### Source assets and public build repository (GPL-3.0-or-later, see LICENSE)
+### Build source in this repository (GPL-3.0-or-later, see LICENSE)
 
-**Stable whole build (green Code -> Download ZIP):**
-[halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1) holds
-the stable v1.0.11 low-tier build (engine `9a411b6` + Play Nacho Launcher v3), package
-files at the repository root; click the green **Code** button and choose **Download ZIP**
-to download the whole stable build.
+The build source of the r2 test build is in this repository:
 
-The source assets attached to this test release (engine `54d687f` and launcher v3):
+- [`source/engine/`](source/engine/) - complete engine workspace source at commit `54d687f`
+  (LumeGX 1.0.8 `d9b9e5e` + F1/F5 `f760c72` + view-slack `1954383` + dstorage test `ae7bd77` +
+  `9a411b6` + `417f963` + `54d687f`; upstream `.github/` removed). Build with
+  `cargo build --release --locked` (Rust 1.98.1, pinned by `rust-toolchain.toml`).
+- [`source/launcher/`](source/launcher/) - Play Nacho Launcher v3 source (unchanged from
+  2026-12-21). Build with `powershell -File build.ps1`; see
+  [`source/launcher/README.md`](source/launcher/README.md).
+- Full provenance, commit list and build commands: [SOURCE.md](SOURCE.md).
+
+The same source is also attached to the r2 release as snapshot zips:
 - [`nacho-lume-engine-source-54d687f.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-22-r2/nacho-lume-engine-source-54d687f.zip)
-  - 17,533,832 bytes (SHA-256 `158D41437707E230430BAB6E6BBC04676EFAE05CB5F1B8FBF9F9479D7A57A772`) - complete corresponding source of the engine `bin\larp.exe` above
-    (`git archive` of commit `54d687f` = LumeGX 1.0.8 `d9b9e5e` + F1/F5 `f760c72` +
-    view-slack `1954383` + dstorage test `ae7bd77` + `9a411b6` + `417f963` + `54d687f`).
+  - 17,533,832 bytes (SHA-256 `158D41437707E230430BAB6E6BBC04676EFAE05CB5F1B8FBF9F9479D7A57A772`) - `git archive` of commit `54d687f`.
 - [`nacho-launcher-v3-source.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-22-r2/nacho-launcher-v3-source.zip)
-  - 84,901 bytes (SHA-256 `FC86D608262688E36213DAE9E103827DE4D497DF0917D8E6963D9E4A70161BD5`) - Play Nacho Launcher v3 source, unchanged from 2026-12-21.
+  - 84,901 bytes (SHA-256 `FC86D608262688E36213DAE9E103827DE4D497DF0917D8E6963D9E4A70161BD5`) - Play Nacho Launcher v3 source.
+
+**Stable v1.0.11 (engine `9a411b6` + Play Nacho Launcher v3):**
+[halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1) holds the stable
+source (tag `nacho-v1.0.11`); the compiled package (no saves) is the
+[`nacho-low-tier.zip`](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/download/nacho-v1.0.11/nacho-low-tier.zip)
+asset of its `nacho-v1.0.11` release.
 
 ## Previous test builds
 
 ### [nacho-test-2026-12-22](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-22) - WITHDRAWN / superseded by r2
-First 2026-12-22 build, engine `417f963` (zip 85,484,184 bytes, SHA-256
-`E5839E31226F1963C7D97654B8B6C125E9B532EAB681FBD6B1C172ADADD4C2B1`, engine `bin\larp.exe`
+First 2026-12-22 build, engine `417f963` (zip 83,418,991 bytes, SHA-256
+`CDDA2D16825E1D41E6CCC642BDF5782BEC5820D9723F9B5937223507280176D9`, engine `bin\larp.exe`
 16,712,704 bytes SHA-256 `E695EA9F3D654520E8C3EA19D6BB620711A170456DE6C9DF9539FEBC367E94D1`). It
-lacked the pixel-draw exposure hook (no `follows`/sample lines). Kept only for history - do not use.
+lacked the pixel-draw exposure hook (no `follows`/sample lines). Kept only for history - do not use. Repacked 2026-12-22 without saves (`data\` removed; binaries/shaders unchanged).
 
 ### [nacho-test-2026-12-21](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-21)
 Tested on RDNA 1 hardware (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM): launches, runs in the world
-and is playable. Kept for rollback/comparison. `nacho-test-build-2026-12-21.zip` (85,466,165 bytes,
-SHA-256 `DE94B7B94D36A9077965526159304400D2D381B69D84D68CDAF4307E63E22FFF`), engine `bin\larp.exe`
+and is playable. Kept for rollback/comparison. `nacho-test-build-2026-12-21.zip` (83,406,701 bytes,
+SHA-256 `AAC035F131F314A257EB71BA74B5CA8D3EFB64D99B83DE5101C089BA5D3BF1D3`; repacked 2026-12-22 without saves, binaries/shaders unchanged), engine `bin\larp.exe`
 16,675,840 bytes SHA-256 `3B041EF299A7A176433E0720A8E72A04295993E6219DDCF0CE079CFCE985C74C`
 (`9a411b6`).
 
 ### [nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218)
-Kept for rollback/comparison. `nacho-public-test-20261218.zip` (84,194,036 bytes, SHA-256
-`052C828185D4EC3BF9DDC90710BCE1AAE392A03099140D15CC3934DBFFEDA32D`), engine `bin\larp.exe`
+Kept for rollback/comparison. `nacho-public-test-20261218.zip` (83,399,857 bytes, SHA-256
+`9B3F1CED8E5BC6A2D8C1B7F13311BE8B689049C055831E08EA1AF602FB1B754F`; repacked 2026-12-22 without saves, binaries/shaders unchanged), engine `bin\larp.exe`
 16,671,232 bytes SHA-256 `A86A99661AF3553E5FEB291261E00C594101D4D6325C6B0F578D6B8059644704`
 (LumeGX 1.0.8 + F1/F5 + view-slack + dstorage test), same v3 launcher.
 
@@ -127,10 +139,11 @@ RDNA 1 testers (RX 5000 series / related RDNA 1 Radeon Pro cards; 6-8 GB target)
 
 - Engine: modified LumeGX 1.0.8 by gabztoo and contributors (GPL-3.0-or-later), plus the
   patches and commits listed above; complete corresponding source of this test build is
-  the `nacho-lume-engine-source-54d687f.zip` release asset. Upstream stable source notes:
-  [halfbak3dnacho/nacho SOURCE.md](https://github.com/halfbak3dnacho/nacho/blob/main/SOURCE.md).
-- Launcher: `Play Nacho Launcher.exe` source is the `nacho-launcher-v3-source.zip` release
-  asset (GPL-3.0-or-later); the unchanged upstream `LumeGX Launcher.exe` (LumeGX Vista by
-  dgm21, GPL-3.0-or-later) is bundled as-is in the package.
-- This test package contains no game files. Not affiliated with Rockstar Games or Take-Two
-  Interactive.
+  `source/engine/` in this repository (also attached as `nacho-lume-engine-source-54d687f.zip`).
+  See [SOURCE.md](SOURCE.md) and the stable source notes in
+  [halfbak3dnacho/Nacho-RDNA1 SOURCE.md](https://github.com/halfbak3dnacho/Nacho-RDNA1/blob/main/SOURCE.md).
+- Launcher: `Play Nacho Launcher.exe` source is `source/launcher/` in this repository (also
+  attached as `nacho-launcher-v3-source.zip`, GPL-3.0-or-later); the unchanged upstream
+  `LumeGX Launcher.exe` (LumeGX Vista by dgm21, GPL-3.0-or-later) is bundled as-is in the package.
+- These test packages contain no game files and no saves. Not affiliated with Rockstar Games or
+  Take-Two Interactive.

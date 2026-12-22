@@ -1,13 +1,14 @@
 nacho public combined test build 2026-12-22-r2 (white-out work: exposure guard follows the pixel draw of PS_CalculateExposure + room-mark sky cut; supersedes the first 2026-12-22 build 417f963; not yet hardware-run; feedback wanted)
 Zip: nacho-test-build-2026-12-22-r2.zip
-Zip bytes: 85480573
-Zip SHA-256: 6B56FE0908132A9987CAD49370E94E01A9A5C3A7FEFED595C01F22CE0EB68B21
-Entries: 200 (files + empty dirs), forward-slash paths, root nacho-public-test-20261222-r2/
+Zip bytes: 83420464
+Zip SHA-256: 44FE97924B0A978F2BA6CDDC4E8833BA60D8C47A2CFE67575FF2367701414671
+Entries: 185 (files + empty dirs), forward-slash paths, root nacho-public-test-20261222-r2/
 Engine: bin/larp.exe 16,716,800 bytes SHA-256 25B2D403E2CEE7AF07428A1FC9EB54847BCF3DF677CC48F7574BCA3B632E5922
 Launcher: Play Nacho Launcher.exe 96,768 bytes SHA-256 C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176 (unchanged)
 Engine: LumeGX 1.0.8 d9b9e5e + F1/F5 + view-slack + dstorage exact-fill test + 9a411b6 + 417f963 + 54d687f (exposure guard follows the pixel draw of PS_CalculateExposure on all graphics draw paths; capture safety: bounds check, candidates count, rise refuses >1 candidate or failed layout check, CONSUMED second-draw warn, hold_copy; plus 417f963's ambient fill log fix + room_sky + room-mark sky cut LARP_AMBIENT_ROOM_SKY; LARP_EXPOSURE_RISE off by default (Step 2 only: 0.02); LARP_EXPOSURE_LOG default on non-RT; room_sky default on non-RT)
-Supersedes: first 2026-12-22 build engine 417f963 (zip SHA-256 E5839E31226F1963C7D97654B8B6C125E9B532EAB681FBD6B1C172ADADD4C2B1) which lacked the pixel-draw hook (withdrawn)
+Supersedes: first 2026-12-22 build engine 417f963 (withdrawn)
 Shaders: 162 official LumeGX 1.0.8 shader-replace files unchanged.
-Source assets (GPL-3.0-or-later): nacho-lume-engine-source-54d687f.zip (17,533,832 bytes, SHA-256 158D41437707E230430BAB6E6BBC04676EFAE05CB5F1B8FBF9F9479D7A57A772); nacho-launcher-v3-source.zip (84,901 bytes)
+Source (GPL-3.0-or-later): build source in the repo https://github.com/halfbak3dnacho/nacho-test-build (source/engine at 54d687f + source/launcher; see SOURCE.md); release source snapshots: nacho-lume-engine-source-54d687f.zip (17,533,832 bytes, SHA-256 158D41437707E230430BAB6E6BBC04676EFAE05CB5F1B8FBF9F9479D7A57A772); nacho-launcher-v3-source.zip (84,901 bytes)
 Status: NOT yet hardware-run; offline only: larp-gpu 188 passed/14 ignored (default); diagnostics check OK; shader compile test includes guard; PEACHES review + Haiku re-review APPROVE; two-step test order required (Step 1 log only -> Step 2 LARP_EXPOSURE_RISE=0.02 only if clean).
-Fallback: standard nacho-low-tier.zip (nacho-v1.0.10) or previous test build 2026-12-21.
+Note: repacked 2026-12-22 without saves (data\ removed; bundled READMEs updated to say no saves are included; engine, launcher, shaders and all other files byte-identical to the first publication).
+Fallback: standard nacho-low-tier.zip (nacho-v1.0.11, Nacho-RDNA1 release) or previous test build 2026-12-21.

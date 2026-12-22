@@ -1,0 +1,1136 @@
+//! The window: the header (name, version, status, language), the pages on the left (Game,
+//! Display, Quality, Controls, Advanced, Tools), the footer (close on play, PLAY), as
+//! `launcher.ps1` drew them, and the work behind them (the update check, the downloads, the
+//! update) on threads of their own so that the window is never held.
+
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
+
+use eframe::egui::{self, Align, Align2, Color32, CornerRadius, FontFamily, FontId, Layout, Rect, RichText, Sense, Stroke, StrokeKind, pos2, vec2};
+
+use crate::paths::{self, Ask, GameExe, Kind, Root};
+use crate::settings::Settings;
+use crate::system::{self, Hardware, RES_SIZES};
+use crate::texts::{Lang, fmt, text};
+use crate::update::{self, Progress, Release};
+use crate::{deps, lab, play, services};
+
+mod ui_colors {
+    use eframe::egui::Color32;
+    pub const BASE: Color32 = Color32::from_rgb(16,14,25);
+
+    pub const PAGE: Color32 = Color32::from_rgb(16,14,25);
+    pub const CARD: Color32 = Color32::from_rgb(28,25,41);
+    pub const CARD_LINE: Color32 = Color32::from_rgb(49,42,62);
+    pub const FIELD: Color32 = Color32::from_rgb(43,37,58);
+    pub const FIELD_HOVER: Color32 = Color32::from_rgb(66,52,77);
+    pub const FIELD_DOWN: Color32 = Color32::from_rgb(56,38,58);
+    pub const FIELD_LINE: Color32 = Color32::from_rgb(74,64,91);
+    pub const FIELD_OFF: Color32 = Color32::from_rgb(28, 28, 42);
+    pub const TEXT: Color32 = Color32::from_rgb(249,247,254);
+    pub const SUB: Color32 = Color32::from_rgb(184,178,200);
+    pub const DIM: Color32 = Color32::from_rgb(140,134,157);
+    pub const WHITE: Color32 = Color32::from_rgb(255, 255, 255);
+    pub const LINE: Color32 = Color32::from_rgb(51,41,63);
+    pub const ACCENT: Color32 = Color32::from_rgb(252,57,103);
+    pub const ACCENT_HOVER: Color32 = Color32::from_rgb(255,99,127);
+    pub const ACCENT_DOWN: Color32 = Color32::from_rgb(222,42,92);
+    pub const OFF: Color32 = Color32::from_rgb(52, 52, 74);
+    pub const FOCUS: Color32 = Color32::from_rgb(255,132,102);
+    pub const GOOD: Color32 = Color32::from_rgb(86,224,176);
+    pub const WARN: Color32 = Color32::from_rgb(255, 190, 70);
+    pub const BAD: Color32 = Color32::from_rgb(255, 92, 122);
+    pub const BANNER_TEXT: Color32 = Color32::from_rgb(208, 206, 228);
+}
+use ui_colors as c;
+
+/// Point sizes of `launcher.ps1` as pixels at 96 DPI (egui scales by the screen's own).
+fn pt(points: f32) -> f32 {
+    points * 96.0 / 72.0
+}
+fn body() -> FontId {
+    FontId::new(14.0, FontFamily::Proportional)
+}
+fn desc() -> FontId {
+    FontId::new(12.7, FontFamily::Proportional)
+}
+fn small() -> FontId {
+    FontId::new(pt(8.25), FontFamily::Proportional)
+}
+fn strong() -> FontId {
+    FontId::new(pt(9.0), FontFamily::Name("semibold".into()))
+}
+fn cond(points: f32) -> FontId {
+    FontId::new(pt(points), FontFamily::Name("cond".into()))
+}
+fn head_font(points: f32) -> FontId {
+    FontId::new(pt(points), FontFamily::Name("head".into()))
+}
+fn icon(points: f32) -> FontId {
+    FontId::new(pt(points), FontFamily::Name("icons".into()))
+}
+
+
+
+/// The system fonts the launcher draws with (Segoe UI, its bold and black, Segoe's icons), egui's own
+/// where one is missing.
+pub fn fonts(ctx: &egui::Context) {
+    let mut defs = egui::FontDefinitions::default();
+    let dir = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into())).join("Fonts");
+    let mut load = |name: &str, files: &[&str]| -> bool {
+        for f in files {
+            if let Ok(bytes) = std::fs::read(dir.join(f)) {
+                defs.font_data.insert(name.to_owned(), Arc::new(egui::FontData::from_owned(bytes)));
+                return true;
+            }
+        }
+        false
+    };
+    let ui = load("segoe", &["segoeui.ttf"]);
+    let semi = load("segoe-semibold", &["seguisb.ttf"]);
+    let bold = load("segoe-bold", &["segoeuib.ttf"]);
+    let black = load("segoe-black", &["seguibl.ttf"]);
+    let impact=load("impact",&["impact.ttf","seguibl.ttf"]);
+    let italic=load("italic",&["seguibli.ttf","segoeuiz.ttf"]);
+    let icons = load("icons", &["SegoeIcons.ttf", "segmdl2.ttf"]);
+    let fallback: Vec<String> = defs.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let with = |first: &[&str]| -> Vec<String> { first.iter().map(|s| (*s).to_owned()).chain(fallback.iter().cloned()).collect() };
+    if ui {
+        defs.families.insert(FontFamily::Proportional, with(&["segoe"]));
+    }
+    let semibold = if semi { with(&["segoe-semibold", "segoe"]) } else { with(&["segoe"]) };
+    defs.families.insert(FontFamily::Name("semibold".into()), semibold.clone());
+    let heavy = if black { with(&["segoe-black", "segoe"]) } else if bold { with(&["segoe-bold", "segoe"]) } else { semibold.clone() };
+    defs.families.insert(FontFamily::Name("cond".into()), heavy);
+    defs.families.insert(FontFamily::Name("head".into()), if bold { with(&["segoe-bold", "segoe"]) } else { semibold });
+    defs.families.insert(FontFamily::Name("icons".into()), if icons { with(&["icons"]) } else { fallback.clone() });
+    defs.families.insert(FontFamily::Name("poster".into()), if impact{with(&["impact"])}else{with(&["segoe-bold"])});
+    defs.families.insert(FontFamily::Name("italic".into()), if italic{with(&["italic"])}else{with(&["segoe-bold"])});
+    ctx.set_fonts(defs);
+}
+
+/// The dark style: the window's colours on egui's widgets (text fields, lists, scroll bars).
+pub fn style(ctx: &egui::Context) {
+    ctx.set_theme(egui::Theme::Dark);
+    ctx.all_styles_mut(|s| {
+        let v = &mut s.visuals;
+        *v=egui::Visuals::dark();
+        v.dark_mode=true;
+        v.widgets.open.fg_stroke=Stroke::new(1.0,c::WHITE);
+
+        v.panel_fill = c::PAGE;
+        v.window_fill = c::CARD;
+        v.extreme_bg_color = c::FIELD;
+        v.override_text_color = Some(c::TEXT);
+        v.selection.bg_fill = c::ACCENT;
+        v.selection.stroke = Stroke::new(1.0, c::WHITE);
+        v.widgets.inactive.weak_bg_fill = c::FIELD;
+        v.widgets.inactive.bg_fill = c::FIELD;
+        v.widgets.inactive.bg_stroke = Stroke::new(1.0, c::FIELD_LINE);
+        v.widgets.inactive.corner_radius = CornerRadius::same(10);
+        v.widgets.hovered.weak_bg_fill = c::FIELD_HOVER;
+        v.widgets.hovered.bg_fill = c::FIELD_HOVER;
+        v.widgets.hovered.bg_stroke = Stroke::new(1.0, c::FIELD_LINE);
+        v.widgets.hovered.corner_radius = CornerRadius::same(10);
+        v.widgets.active.weak_bg_fill = c::FIELD_DOWN;
+        v.widgets.active.bg_fill = c::FIELD_DOWN;
+        v.widgets.active.bg_stroke = Stroke::new(1.0, c::FOCUS);
+        v.widgets.active.corner_radius = CornerRadius::same(10);
+        v.widgets.open.weak_bg_fill = c::FIELD;
+        v.widgets.open.bg_stroke = Stroke::new(1.0, c::FOCUS);
+        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, c::CARD_LINE);
+        s.spacing.item_spacing = vec2(8.0, 5.0);
+        s.spacing.button_padding = vec2(12.0, 6.0);
+        s.spacing.interact_size = vec2(40.0, 32.0);
+        s.text_styles.insert(egui::TextStyle::Body, body());
+        s.text_styles.insert(egui::TextStyle::Button, body());
+        s.text_styles.insert(egui::TextStyle::Small, small());
+    });
+}
+
+/// The window's title bar dark, its caption the header's colour (Windows 10 20H1 and later).
+fn dark_title_bar() {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumThreadWindows, IsWindowVisible};
+    unsafe extern "system" fn each(hwnd: HWND, _: LPARAM) -> windows_sys::core::BOOL {
+        // SAFETY: a window of this thread; attributes of four bytes.
+        unsafe {
+            if IsWindowVisible(hwnd) != 0 {
+                let on: u32 = 1;
+                if DwmSetWindowAttribute(hwnd, 20, (&raw const on).cast(), 4) != 0 {
+                    DwmSetWindowAttribute(hwnd, 19, (&raw const on).cast(), 4);
+                }
+                let caption: u32 = 0x000E_0E0E;
+                DwmSetWindowAttribute(hwnd, 35, (&raw const caption).cast(), 4);
+            }
+        }
+        1
+    }
+    // SAFETY: the windows of this thread, each given to `each`.
+    unsafe { EnumThreadWindows(GetCurrentThreadId(), Some(each), 0) };
+}
+
+enum Check {
+    Idle,
+    Checking(Receiver<Lookup>),
+    Latest,
+    New(Release),
+    Failed(String),
+    Dev,
+}
+
+enum Work {
+    Lab { mods: bool, online: bool },
+    Deps(Vec<deps::Set>),
+    Update(Release),
+}
+
+struct Task {
+    work: Work,
+    progress: Progress,
+    done: Receiver<Result<Vec<String>, String>>,
+}
+
+/// What an answer leads to.
+enum Then {
+    LabInstall { mods: bool, online: bool },
+    LabPlay,
+    LabProgress(Box<lab::progress::Plan>),
+    ShowCenter(Vec<Release>),
+    ReviewUpdate(Release),
+    Profile16,
+    Nothing,
+    /// The DLLs of a new folder.
+    Deps(Vec<deps::Set>),
+    /// The saves of a folder beside, copied in (`Some`) or declined.
+    Saves(Option<PathBuf>),
+    /// The last crash, reported (its crash and its time as shown).
+    Report(services::Crash, String),
+    /// The suggestion's changes, applied.
+    Reco(Vec<(&'static str, String)>),
+    /// PLAY again from its check number `n` (see [`App::play`]).
+    Play(u8),
+    /// This folder's game left running (`pids`), ended; then PLAY goes on.
+    EndGame(Vec<u32>),
+    /// NVIDIA's shader heap: its file shown (true) or declined; then PLAY goes on.
+    NvHeap(bool),
+    Update(Release),
+    ClearCache(paths::Layer),
+    Reset,
+    /// The new launcher opened, this one closed (after an update).
+    Relaunch,
+}
+
+/// A question or a note, shown in the launcher's own window. Not Windows' message box:
+/// called inside a frame, its box never showed (it waits for an idle queue the window's paint
+/// never leaves) while it held the window, so that nothing took a click.
+struct Dialog {
+    text: String,
+    kind: Kind,
+    ask: Ask,
+    yes: Then,
+    no: Then,
+}
+
+type SharedSettingsResult = Option<(PathBuf, Result<String, Option<String>>)>;
+pub struct App {
+    highlights: Highlights,
+    hub: Hub,
+    news: News,
+    gallery: Option<egui::TextureHandle>,
+    scene: Option<egui::TextureHandle>,
+    root: Root,
+    lang: Lang,
+    s: Settings,
+    saved: Settings,
+    has_nvidia: bool,
+    hw: Option<Hardware>,
+    hw_rx: Option<Receiver<Hardware>>,
+    page: usize,
+    frames: u32,
+    check: Check,
+    task: Option<Task>,
+    cache_mb: Option<u64>,
+    reco_pending_first: bool,
+    /// The questions and notes waiting, the first one shown.
+    dialogs: VecDeque<Dialog>,
+    /// The folder picker's answer, while it is open (on a thread of its own).
+    folder_rx: Option<Receiver<Option<PathBuf>>>,
+    /// F10's settings exported (`true`) or imported from here, while its file dialog and
+    /// `larp.exe` run (on a thread of their own): the file and how it went, none if cancelled.
+    share_rx: Option<(bool, Receiver<SharedSettingsResult>)>,
+    /// Whether the game ran at the last look ([`App::poll`]), and when that was: when it ends
+    /// while the launcher is open, what its F10 menu changed is taken back.
+    game_was_running: bool,
+    game_checked: Option<std::time::Instant>,
+}
+
+impl App {
+    pub fn new(root: Root, lang_arg: Option<String>, page_arg: Option<usize>) -> App {
+        let first_open = !root.ini().is_file();
+        let loaded = play::load_settings(&root.ini(), root.layer.as_ref());
+        // Reflect in-game choices without writing the INI until the user edits or starts.
+        let mut s = loaded.clone();
+        play::sync_from_game(&mut s, root.layer.as_ref());
+        let pref = std::fs::read_to_string(root.dir.join("LumeVista.lang")).unwrap_or_default();
+        let lang = Self::lang_of(lang_arg.as_deref().unwrap_or(pref.trim()));
+        let page = if page_arg == Some(8) { 7 } else { page_arg.filter(|&p|p<=7).unwrap_or(6) };
+        let layer = root.layer.clone();
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(system::hardware(layer.as_ref()));
+        });
+        let check = if !root.packaged { Check::Dev } else { Check::Idle };
+        App {
+            highlights: Highlights::load(&root.dir),
+            hub: Hub::new(&root),
+            news: News { tab: if page_arg == Some(8) {5} else {0}, ..News::default() },
+            gallery: None,
+            scene: None,
+            saved: s.clone(),
+            game_was_running: false,
+            game_checked: None,
+            s,
+            lang,
+            has_nvidia: system::has_nvidia(),
+            hw: None,
+            hw_rx: Some(rx),
+            page,
+            frames: 0,
+            check,
+            task: None,
+            cache_mb: None,
+            reco_pending_first: first_open,
+            dialogs: VecDeque::new(),
+            folder_rx: None,
+            share_rx: None,
+            root,
+        }
+    }
+
+    fn lang_of(code: &str) -> Lang {
+        match code {
+            "es" => Lang::Es,
+            "pt" | "pt-BR" => Lang::Pt,
+            "en" => Lang::En,
+            _ => {
+                use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
+                // SAFETY: a plain query.
+                let id = unsafe { GetUserDefaultUILanguage() };
+                match id & 0x3ff {0x16 => Lang::Pt, 0x0a => Lang::Es, _ => Lang::En}
+            }
+        }
+    }
+
+    fn t(&self, key: &str) -> &'static str {
+        text(self.lang, key)
+    }
+
+    /// A note (OK) shown after the ones before it.
+    fn say(&mut self, text: impl Into<String>, kind: Kind) {
+        self.say_then(text, kind, Then::Nothing);
+    }
+
+    fn say_then(&mut self, text: impl Into<String>, kind: Kind, then: Then) {
+        self.dialogs.push_back(Dialog { text: text.into(), kind, ask: Ask::Ok, yes: then, no: Then::Nothing });
+    }
+
+    /// A question: `yes` follows a Yes, nothing a No.
+    fn ask(&mut self, text: impl Into<String>, kind: Kind, yes: Then) {
+        self.ask_or(text, kind, yes, Then::Nothing);
+    }
+
+    fn ask_or(&mut self, text: impl Into<String>, kind: Kind, yes: Then, no: Then) {
+        self.dialogs.push_back(Dialog { text: text.into(), kind, ask: Ask::YesNo, yes, no });
+    }
+
+    /// The first dialog waiting, over the window (which takes nothing else meanwhile); what
+    /// its answer leads to once answered. Enter is Yes (OK), Escape No, as Windows' box had.
+    fn show_dialog(&mut self, ctx: &egui::Context) -> Option<Then> {
+        let d = self.dialogs.front()?;
+        let notice = matches!(d.yes, Then::ShowCenter(_));
+        let (yes_label, no_label) = if notice {
+            (self.tr("Ver cambios", "Ver mudanças", "View changes"),
+             Some(self.tr("Más tarde", "Mais tarde", "Later")))
+        } else {
+            match d.ask {
+                Ask::Ok => (self.t("b_ok"), None),
+                Ask::YesNo => (self.t("b_yes"), Some(self.t("b_no"))),
+            }
+        };
+        let mut selected = None;
+        let (mark, color) = match d.kind {
+            Kind::Info => ("i", c::SUB),
+            Kind::Question => ("?", c::SUB),
+            Kind::Warning => ("!", Color32::from_rgb(232, 170, 60)),
+            Kind::Error => ("!", c::ACCENT),
+        };
+        let mut answer = None;
+        let frame = egui::Frame::new().fill(c::CARD).stroke(Stroke::new(1.0, c::CARD_LINE)).corner_radius(CornerRadius::same(8)).inner_margin(egui::Margin::same(20));
+        let shown = egui::Modal::new(egui::Id::unique("dialog")).frame(frame).backdrop_color(Color32::from_black_alpha(150)).show(ctx, |ui| {
+            let w = (ctx.content_rect().width() - 120.0).clamp(280.0, 560.0);
+            ui.set_width(w);
+            if notice {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("\u{e895}").font(icon(19.)).color(c::ACCENT));
+                    ui.add_space(4.);
+                    ui.label(RichText::new(&d.text).font(head_font(15.)).color(c::WHITE));
+                });
+            } else {
+                ui.horizontal_top(|ui| {
+                    ui.label(RichText::new(mark).font(head_font(22.0)).color(color));
+                    ui.add_space(10.0);
+                    ui.add(egui::Label::new(RichText::new(&d.text).font(body()).color(c::TEXT)).wrap());
+                });
+            }
+            ui.add_space(16.0);
+            if let Then::ShowCenter(releases) = &d.yes {
+                selected = self.update_choices(ui, releases);
+                ui.add_space(12.);
+            }
+            // As tall as the buttons (a layout of its own would take the height left).
+            ui.allocate_ui_with_layout(vec2(ui.available_width(), 34.0), Layout::right_to_left(Align::Center), |ui| {
+                if let Some(no) = no_label
+                    && button(ui, no, false, 96.0, 32.0).clicked()
+                {
+                    answer = Some(false);
+                }
+                ui.add_space(8.0);
+                if button(ui, yes_label, !notice, 96.0, 32.0).clicked() {
+                    answer = Some(true);
+                }
+            });
+        });
+        if let Some(release) = selected {
+            self.dialogs.pop_front();
+            return Some(Then::ReviewUpdate(release));
+        }
+        if answer.is_none() {
+            let enter = !matches!(d.yes,Then::Update(_) | Then::LabInstall { .. } | Then::LabPlay | Then::LabProgress(_)) && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+            if enter {
+                answer = Some(true);
+            } else if shown.should_close() && !shown.backdrop_response.clicked() {
+                // Escape (a click beside the box does not answer it).
+                answer = Some(d.ask == Ask::Ok);
+            }
+        }
+        let yes = answer?;
+        let d = self.dialogs.pop_front()?;
+        Some(if yes { d.yes } else { d.no })
+    }
+
+    /// What an answer leads to.
+    fn run(&mut self, then: Then, ctx: &egui::Context) {
+        match then {
+            Then::LabInstall { mods,online } => self.start_task(Work::Lab { mods,online }),
+            Then::LabPlay => self.launch_lab(ctx),
+            Then::LabProgress(plan) => self.apply_progress(&plan),
+            Then::ShowCenter(_) => {self.page=5;self.hub.jump=true;}
+            Then::ReviewUpdate(release) => self.confirm_release(release),
+            Then::Nothing => {}
+            Then::Deps(sets) => self.start_task(Work::Deps(sets)),
+            Then::Saves(None) => self.s.set("saves_import", "declined"),
+            Then::Saves(Some(folder)) => self.import_saves(&folder),
+            Then::Report(crash, when) => self.report(&crash, &when),
+            Then::Reco(changes) => {
+                for (k, v) in changes {
+                    self.s.set(k, v);
+                }
+            }
+            Then::Play(n) => self.play(ctx, n),
+            Then::EndGame(pids) => {
+                let left = paths::end_processes(&pids);
+                if left.is_empty() {
+                    self.play(ctx, 4);
+                } else {
+                    self.say(self.t("m_running_stuck").to_owned(), Kind::Error);
+                }
+            }
+            Then::NvHeap(show) => {
+                if show {
+                    let cmd = self.root.dir.join("nvidia-shader-heap.cmd");
+                    if cmd.is_file() {
+                        paths::show_in_folder(&cmd);
+                    } else {
+                        paths::open(&self.root.dir.display().to_string());
+                    }
+                } else {
+                    self.s.set("nv_heap", "declined");
+                }
+                self.play(ctx, 5);
+            }
+            Then::Update(rel) => {
+                if paths::game_running() {
+                    self.say(fmt(self.t("m_update_bad"), &[self.t("m_close_game")]), Kind::Warning);
+                } else {
+                    self.page = 5;
+                    self.hub.jump = true;
+                    self.start_task(Work::Update(rel));
+                }
+            }
+            Then::ClearCache(layer) => {
+                services::clear_cache(&layer);
+                self.cache_mb = None;
+            }
+            Then::Profile16 => self.s.apply_16gb(play::dlss_runs(self.root.layer.as_ref())),
+            Then::Reset => {
+                let dir = self.s.get("game_dir").to_owned();
+                self.s.reset(&dir);
+            }
+            Then::Relaunch => {
+                let _ = std::process::Command::new(std::env::current_exe().unwrap_or_else(|_| self.root.dir.join(paths::LAUNCHER_EXE))).current_dir(&self.root.dir).spawn();
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        }
+    }
+
+    fn num(&self, v: &str) -> String {
+        if self.lang != Lang::En { v.replace('.', ",") } else { v.to_owned() }
+    }
+
+    fn game_state(&self) -> GameExe {
+        paths::game_exe(self.s.get("game_dir"))
+    }
+
+    fn ok(&self) -> bool {
+        let layer = self.root.layer.as_ref();
+        layer.is_some() && play::has_agility(layer) && self.game_state() == GameExe::Ok
+    }
+
+    fn start_check(&mut self) {
+        if !self.root.packaged {
+            self.check = Check::Dev;
+            return;
+        }
+        self.hub.checked = Some(std::time::Instant::now());
+        let beta=self.hub.beta;
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(Lookup::fetch(beta));
+        });
+        self.check = Check::Checking(rx);
+    }
+
+    /// The work of the first frames: the window's title bar, the saves of a folder beside, the
+    /// last crash, the update check.
+    fn first_frames(&mut self, ctx: &egui::Context) {
+        self.frames += 1;
+        if self.frames == 2 {
+            dark_title_bar();
+            update::tidy(&self.root);
+        }
+        if self.frames != 3 {
+            return;
+        }
+        self.offer_deps();
+        self.offer_saves();
+        self.offer_crash();
+        if self.s.get("update_check") == "on" {
+            self.start_check();
+        }
+        ctx.request_repaint();
+    }
+
+    /// No Agility SDK in this folder (a new one): the DLLs from their sources, all at once.
+    fn offer_deps(&mut self) {
+        let layer = self.root.layer.as_ref();
+        if layer.is_none() || play::has_agility(layer) {
+            return;
+        }
+        let mut sets = vec![deps::Set::Agility];
+        if !play::has_fsr(layer) {
+            sets.push(deps::Set::Fsr);
+        }
+        if self.has_nvidia && !play::has_dlss(layer) {
+            sets.push(deps::Set::Dlss);
+        }
+        self.ask(self.t("m_deps_first"), Kind::Question, Then::Deps(sets));
+    }
+
+    fn offer_saves(&mut self) {
+        if self.s.get("saves_import") != "ask" {
+            return;
+        }
+        let Some((folder, count, newest)) = services::other_saves(&self.root) else { return };
+        let ask = fmt(self.t("m_saves_found"), &[&folder.display().to_string(), &count.to_string(), &paths::local_time(newest)]);
+        self.ask_or(ask, Kind::Question, Then::Saves(Some(folder)), Then::Saves(None));
+    }
+
+    fn import_saves(&mut self, folder: &std::path::Path) {
+        if paths::game_running() {
+            self.say(self.t("m_close_game"), Kind::Warning);
+            return;
+        }
+        let Some(layer) = self.root.layer.clone() else { return };
+        let code = services::robocopy(&folder.join("data"), &layer.home.join("data"), &["/E"]);
+        if code >= 8 {
+            self.say(fmt(self.t("m_saves_failed"), &[&format!("robocopy {code}")]), Kind::Warning);
+            return;
+        }
+        self.s.set("saves_import", "done");
+        self.say(self.t("m_saves_copied"), Kind::Info);
+    }
+
+    fn offer_crash(&mut self) {
+        let Some(crash) = services::last_crash(self.root.layer.as_ref()) else { return };
+        if self.s.get("crash_seen").parse::<i64>().unwrap_or(0) >= crash.when {
+            return;
+        }
+        // Kept at once: a launcher closed by force or by a crash would ask about it again.
+        self.s.set("crash_seen", crash.when.to_string());
+        let _ = self.s.save(&self.root.ini());
+        self.saved = self.s.clone();
+        let mut what = crash.what.clone();
+        if what.chars().count() > 300 {
+            what = what.chars().take(300).collect::<String>() + "...";
+        }
+        let when = paths::local_time(crash.when);
+        let ask = fmt(self.t("m_crash_found"), &[&when, &what]);
+        self.ask(ask, Kind::Warning, Then::Report(crash, when));
+    }
+
+    fn report(&mut self, crash: &services::Crash, when: &str) {
+        let Some(layer) = self.root.layer.clone() else { return };
+        let zip = services::log_zip(&layer);
+        if zip.is_none() {
+            self.say(self.t("m_no_zip"), Kind::Warning);
+        }
+        let hw = self.hw.clone().unwrap_or_else(|| system::hardware(Some(&layer)));
+        let url = services::report_url(crash, &self.root.version, &hw.gpu, hw.vram_gb, hw.ram_gb, when, zip.as_deref());
+        paths::open(&url);
+    }
+
+    /// The suggestion against the choices now; applied if the player says so. `first`: the
+    /// folder's first open (asked once, and only when something would change).
+    fn recommend(&mut self, first: bool) {
+        let Some(hw) = self.hw.clone() else { return };
+        let mut lines = Vec::new();
+        let mut changes = Vec::new();
+        let helixsr = play::helixsr_dll(self.root.layer.as_ref()).is_some();
+        for (key, want) in system::recommendation(&hw, helixsr) {
+            let now = self.s.get(key).to_owned();
+            if now != want {
+                let name = match key {
+                    "resolution" => self.t("resolution"),
+                    "upscaler" => self.t("upscaler"),
+                    "frame_rate" => self.t("rate"),
+                    _ => self.t("texture"),
+                };
+                lines.push(format!("{name}: {}  ->  {}", self.label_of(key, &now), self.label_of(key, &want)));
+                changes.push((key, want));
+            }
+        }
+        if hw.ram_gb > 0.0 && hw.ram_gb < 15.5 {
+            lines.push(self.t("reco_ram").to_owned());
+        }
+        // No DLSS on this PC yet: where the cleaner picture is got.
+        if !self.has_nvidia && !helixsr {
+            lines.push(self.t("reco_helixsr").to_owned());
+        }
+        let pc = format!("{}, {:.0} GB", hw.gpu, hw.vram_gb);
+        if changes.is_empty() {
+            if !first {
+                self.say(fmt(self.t("m_reco_same"), &[&pc]), Kind::Info);
+            }
+            return;
+        }
+        let key = if first { "m_reco_first" } else { "m_reco" };
+        self.ask(fmt(self.t(key), &[&pc, &lines.join("\n")]), Kind::Question, Then::Reco(changes));
+    }
+
+    /// The label a picker shows for `value` of `key`.
+    fn label_of(&self, key: &str, value: &str) -> String {
+        let (values, labels) = self.choices(key);
+        values.iter().position(|v| v == value).map_or_else(|| value.to_owned(), |i| labels[i].clone())
+    }
+
+    /// A picker's values and labels.
+    fn choices(&self, key: &str) -> (Vec<String>, Vec<String>) {
+        let t = |k| self.t(k).to_owned();
+        let pairs: Vec<(String, String)> = match key {
+            "console" => vec![("series-x".into(), t("v_series_x")), ("series-s".into(), t("v_series_s"))],
+            "language" => [
+                ("auto", t("v_lang_auto")),
+                ("en", "English".into()),
+                ("pt-BR", "Português (Brasil)".into()),
+                ("es", "Español".into()),
+                ("de", "Deutsch".into()),
+                ("fr", "Français".into()),
+                ("pl", "Polski".into()),
+                ("tr", "Türkçe".into()),
+                ("zh-CN", "中文 (简体)".into()),
+                ("zh-TW", "中文 (繁體)".into()),
+            ]
+            .into_iter()
+            .map(|(v, l)| (v.to_owned(), l))
+            .collect(),
+            "prompts" => vec![("xbox".into(), t("v_xbox")), ("auto".into(), t("v_prompts_auto")), ("playstation".into(), t("v_playstation")), ("keys".into(), t("v_keys"))],
+            "window_mode" => vec![("borderless".into(), t("v_borderless")), ("fullscreen".into(), t("v_fullscreen")), ("windowed".into(), t("v_windowed"))],
+            "resolution" => std::iter::once(("default".to_owned(), t("v_res_default")))
+                .chain(RES_SIZES.iter().map(|s| {
+                    let note = match *s {
+                        "3840x2160" => " (4K)",
+                        "5120x2160" | "3840x1600" | "3440x1440" | "2560x1080" => " (21:9)",
+                        "5120x1440" | "3840x1080" => " (32:9)",
+                        _ => "",
+                    };
+                    ((*s).to_owned(), format!("{}{note}", s.replace('x', " × ")))
+                }))
+                .collect(),
+            "frame_rate" => ["30", "40", "60"].iter().map(|v| ((*v).to_owned(), format!("{v} FPS"))).collect(),
+            "upscaler" => {
+                let mut v = Vec::new();
+                // HelixSR's DLSS on cards without NVIDIA's: the same modes, marked as its.
+                let helixsr = !self.has_nvidia && play::helixsr_dll(self.root.layer.as_ref()).is_some();
+                if self.has_nvidia || helixsr {
+                    for m in ["native", "quality", "balanced", "performance"] {
+                        let key = format!("v_dlss_{m}");
+                        let text = self.t(&key).to_owned();
+                        v.push((format!("dlss {m}"), if helixsr { format!("{text} (HelixSR)") } else { text }));
+                    }
+                }
+                for m in ["native", "quality", "balanced", "performance"] {
+                    let key = format!("v_fsr_{m}");
+                    v.push((format!("fsr {m}"), self.t(&key).to_owned()));
+                }
+                v.push(("game taa".into(), t("v_game_taa")));
+                v
+            }
+            "fsr_version" => vec![("newest".into(), t("v_newest")), ("3.1".into(), "FSR 3.1".into())],
+            "dlss_model" => vec![("e".into(), t("v_model_e")), ("k".into(), "Preset K".into())],
+            "sharpening" => {
+                let mut v = vec![("default".to_owned(), t("v_sharp_default")), ("off".to_owned(), t("v_off_f"))];
+                for x in ["0.2", "0.4", "0.6", "0.8"] {
+                    v.push((x.to_owned(), self.num(x)));
+                }
+                v.push(("1".to_owned(), format!("1 ({})", t("v_max"))));
+                v
+            }
+            "frame_generation" => {
+                let mut v = vec![
+                    ("off".to_owned(), t("v_off_f")),
+                    ("fsr 2x".to_owned(), "FSR 2×".to_owned()),
+                    ("mvfg 2x".to_owned(), "MVFG 2×".to_owned()),
+                    ("mvfg 3x".to_owned(), "MVFG 3×".to_owned()),
+                    ("mvfg 4x".to_owned(), "MVFG 4×".to_owned()),
+                ];
+                if self.has_nvidia {
+                    v.push(("dlss 2x".into(), "DLSS 2×".into()));
+                }
+                if play::has_xess(self.root.layer.as_ref()) {
+                    for n in ["2", "3", "4"] {
+                        v.push((format!("xess {n}x"), format!("Intel XeSS {n}×")));
+                    }
+                }
+                v
+            }
+            "texture_detail" => vec![("full".into(), t("v_full")), ("1 level down".into(), t("v_1down")), ("2 levels down".into(), t("v_2down"))],
+            "stream_budget" => vec![("default".into(), t("v_default")), ("3000".into(), "3000 MB".into()), ("2500".into(), "2500 MB".into()), ("2000".into(), "2000 MB".into())],
+            "input" => vec![("auto".into(), t("v_auto")), ("mnk".into(), t("v_mnk")), ("pad".into(), t("v_pad"))],
+            "keyboard" => vec![
+                ("classic".into(), t("v_kb_classic")),
+                ("modern".into(), t("v_kb_modern")),
+                ("custom".into(), t("v_kb_custom")),
+                ("darner".into(), t("v_kb_darner")),
+            ],
+            "mouse_sens" => ["0.5", "0.75", "1.0", "1.25", "1.5", "2.0"]
+                .iter()
+                .map(|v| ((*v).to_owned(), if *v == "1.0" { format!("{} ({})", self.num(v), t("v_sens_default")) } else { self.num(v) }))
+                .collect(),
+            "audio_lock" => vec![("auto".into(), t("v_auto")), ("on".into(), t("v_on")), ("off".into(), t("v_off"))],
+            "cpu_workers" => vec![("auto".into(), t("v_default")), ("5".into(), "5".into())],
+            "world_lod" => vec![("keep".into(), t("beta_keep")), ("default".into(), t("v_default")), ("0.5".into(), "0.5".into())],
+            "mesh_batch" => vec![("32".into(), format!("128 ({})", t("v_default"))), ("64".into(), "64".into()), ("128".into(), "128".into())],
+            "pipeline_wait" => vec![("off".into(), t("v_off_f")), ("4".into(), "4 ms".into()), ("8".into(), "8 ms".into()), ("16".into(), "16 ms".into())],
+            _ => Vec::new(),
+        };
+        pairs.into_iter().unzip()
+    }
+
+    // ---- PLAY ----
+
+    /// PLAY from its check `from` on: 0 the game's file, 1 the memory, 2 the Agility SDK, 3
+    /// a game already running, 4 NVIDIA's shader heap, 5 the start. A question stops it; its
+    /// Yes goes on from the next check.
+    fn play(&mut self, ctx: &egui::Context, from: u8) {
+        
+        if self.updating() || matches!(self.task.as_ref().map(|t| &t.work),Some(Work::Lab { .. })){return}
+        let Some(layer) = self.root.layer.clone() else { return };
+        if from == 0 {
+            match self.game_state() {
+                GameExe::Ok => {}
+                other => {
+                    self.page = 0;
+                    let msg = match other {
+                        GameExe::Empty(n) => fmt(self.t("m_game_empty"), &[&paths::format_bytes(n)]),
+                        GameExe::Cloud => self.t("m_game_cloud").to_owned(),
+                        _ => self.t("m_folder").to_owned(),
+                    };
+                    self.say(msg, Kind::Warning);
+                    return;
+                }
+            }
+        }
+        if from <= 1
+            && let Some(w) = system::memory_warning(self.lang)
+        {
+            self.ask(w, Kind::Warning, Then::Play(2));
+            return;
+        }
+        if from <= 2 && !play::has_agility(Some(&layer)) {
+            self.page = 0;
+            self.ask(self.t("m_agility"), Kind::Warning, Then::Play(3));
+            return;
+        }
+        if from <= 3 {
+            let here = paths::game_processes_of(&layer.exe);
+            if !here.is_empty() {
+                self.ask(self.t("m_running_here"), Kind::Warning, Then::EndGame(here));
+                return;
+            }
+            if paths::game_running() {
+                self.ask(self.t("m_running"), Kind::Warning, Then::Play(4));
+                return;
+            }
+        }
+        if from <= 4 && self.nv_heap(&layer) {
+            return;
+        }
+        let _ = self.s.save(&self.root.ini());
+        self.saved = self.s.clone();
+        match play::start(&self.s, &layer) {
+            Ok(()) => {
+                if self.s.on("close_on_play") {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
+            Err(e) => {
+                self.say(fmt(self.t("m_failed"), &[&e.to_string()]), Kind::Error);
+            }
+        }
+    }
+
+    /// NVIDIA's shader heap for `larp.exe`: asked about while it is under 1 GB (and once more
+    /// after a crash with the card stopped, where it was declined). Never blocks the start:
+    /// true when it asks, the start going on from either answer.
+    fn nv_heap(&mut self, layer: &crate::paths::Layer) -> bool {
+        let mut again = false;
+        if self.s.get("nv_heap") == "declined"
+            && let Some(crash) = services::last_crash(Some(layer))
+            && services::is_gpu_crash(&crash.what)
+            && self.s.get("nv_heap_crash").parse::<i64>().unwrap_or(0) < crash.when
+        {
+            self.s.set("nv_heap_crash", crash.when.to_string());
+            again = true;
+        }
+        if (self.s.get("nv_heap") != "ask" && !again) || !self.has_nvidia {
+            return false;
+        }
+        let Some(mb) = services::nv_heap_mb(layer) else { return false };
+        if mb >= 1024 {
+            self.s.set("nv_heap", "done");
+            return false;
+        }
+        let ask = if again { format!("{}\n\n{}", self.t("m_nv_heap_crash"), self.t("m_nv_heap")) } else { self.t("m_nv_heap").to_owned() };
+        self.ask_or(ask, Kind::Info, Then::NvHeap(true), Then::NvHeap(false));
+        true
+    }
+
+    // ---- background work ----
+
+    /// F10's export (`export`) or import from here: Windows' file dialog, then `larp.exe
+    /// settings` ([`play::share`]), on a thread of their own; [`App::poll`] says how it went. An
+    /// import waits for the game to be closed (it writes the files the game keeps).
+    fn start_share(&mut self, export: bool) {
+        if self.share_rx.is_some() {
+            return;
+        }
+        let Some(layer) = self.root.layer.clone() else { return };
+        if !export && paths::game_running() {
+            self.say(self.t("m_close_game"), Kind::Warning);
+            return;
+        }
+        let game_dir = self.s.get("game_dir").trim().to_owned();
+        if paths::title_id(&game_dir).is_none() {
+            self.say(self.t("m_share_no_game"), Kind::Warning);
+            return;
+        }
+        let title = self.t(if export { "t_export" } else { "t_import" });
+        let lang = match self.lang {
+            Lang::Pt => "pt-BR",
+            Lang::Es => "es",
+            Lang::En => "en",
+        };
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let done = paths::pick_ini(title, "LumeGX-config.ini", export).map(|file| {
+                let result = play::share(&layer, &game_dir, &file, export, lang);
+                (file, result)
+            });
+            let _ = tx.send(done);
+        });
+        self.share_rx = Some((export, rx));
+    }
+
+    fn start_task(&mut self, work: Work) {
+        if self.task.is_some() {
+            return;
+        }
+        let Some(layer) = self.root.layer.clone() else { return };
+        let progress: Progress = Arc::new(Mutex::new(String::new()));
+        let (tx, rx) = channel();
+        let p = progress.clone();
+        let root = self.root.clone();
+        match &work {
+            Work::Lab { mods,online } => {
+                let (mods,online) = (*mods,*online);
+                let title = self.tr("Selecciona el ZIP de SonicRaT","Selecione o ZIP do SonicRaT","Choose the SonicRaT ZIP");
+                std::thread::spawn(move || {
+                    let file = root.dir.join(lab::PACK);
+                    let selected = if online { None } else if file.is_file() { Some(file) } else { paths::pick_zip(title) };
+                    let result = if online || selected.is_some() {
+                        lab::install(&root, selected.as_deref(), mods).map(|()| vec![lab::REV.into()]).map_err(|e|format!("{e:#}"))
+                    } else { Ok(Vec::new()) };
+                    let _=tx.send(result);
+                });
+            }
+            Work::Deps(sets) => {
+                let sets = sets.clone();
+                std::thread::spawn(move || {
+                    let mut lines = Vec::new();
+                    for set in sets {
+                        match deps::install(&layer.bin, set, &p) {
+                            Ok(mut done) => lines.append(&mut done),
+                            Err(e) => {
+                                let _ = tx.send(Err(format!("{}{e:#}", lines.iter().map(|l| format!("{l}
+")).collect::<String>())));
+                                return;
+                            }
+                        }
+                    }
+                    let _ = tx.send(Ok(lines));
+                });
+            }
+            Work::Update(release) => {
+                let release = release.clone();
+                std::thread::spawn(move || {
+                    let _ = tx.send(update::install(&root, &release, &p).map(|()| Vec::new()).map_err(|e| format!("{e:#}")));
+                });
+            }
+        }
+        self.task = Some(Task { work, progress, done: rx });
+    }
+
+    fn poll(&mut self, ctx: &egui::Context) {
+        // Every two seconds: the game ended since the last look? Then its F10 menu's changes.
+        if self.game_checked.is_none_or(|t| t.elapsed().as_secs() >= 2) {
+            self.game_checked = Some(std::time::Instant::now());
+            let running = paths::game_running();
+            if self.game_was_running && !running {
+                play::sync_from_game(&mut self.s, self.root.layer.as_ref());
+            }
+            self.game_was_running = running;
+        }
+        ctx.request_repaint_after(std::time::Duration::from_secs(2));
+        if let Some(rx) = &self.hw_rx
+            && let Ok(hw) = rx.try_recv()
+        {
+            self.hw = Some(hw);
+            self.hw_rx = None;
+            if self.reco_pending_first {
+                self.reco_pending_first = false;
+                self.recommend(true);
+            }
+        }
+        if let Check::Checking(rx) = &self.check {
+            match rx.try_recv() {
+                Ok(data) => self.on_catalog(data),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.check = Check::Failed(self.tr("Consulta interrumpida", "Consulta interrompida", "Check interrupted").into());
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            }
+        } else if self.frames > 3 && self.root.packaged && self.s.on("update_check")
+            && self.task.is_none() && !self.game_was_running && self.dialogs.is_empty()
+            && self.hub.check_due()
+        {
+            self.start_check();
+        }
+        let finished = self.task.as_ref().and_then(|t| match t.done.try_recv(){ Ok(r)=>Some(r),Err(std::sync::mpsc::TryRecvError::Disconnected)=>Some(Err("Update worker stopped".into())),Err(_)=>None });
+        if let Some(result) = finished {
+            let task = self.task.take();
+            match (task.map(|t| t.work), result) {
+                (Some(Work::Lab { .. }), Ok(lines)) => {
+                    if !lines.is_empty() {
+                        self.say(self.tr("SonicRaT instalado en Vista-Lab. Usa Jugar con SonicRaT para probarlo.","SonicRaT instalado em Vista-Lab. Use Jogar com SonicRaT para testar.","SonicRaT installed in Vista-Lab. Select Play with SonicRaT to try it."), Kind::Info);
+                    }
+                }
+                (Some(Work::Lab { .. }), Err(e)) => {
+                    let msg = self.tr("No se pudo instalar la prueba. Comprueba el ZIP y la carpeta de destino.","Falha ao instalar o teste. Verifique o ZIP e a pasta de destino.","Trial installation failed. Check the ZIP and destination folder.");
+                    self.say(format!("{msg}\n\n{e}"), Kind::Warning);
+                }
+                (Some(Work::Update(rel)), Ok(_)) => {
+                    let msg=if rel.vista{format!("Vista {} · {}",rel.version_text(),self.tr("Se reiniciará Vista.","O Vista será reiniciado.","Vista will restart."))}else{fmt(self.t("m_update_done"), &[&rel.version_text()])};self.say_then(msg, Kind::Info, Then::Relaunch);
+                }
+                (Some(Work::Update(_)), Err(e)) => {
+                    self.say(fmt(self.t("m_update_bad"), &[&e]), Kind::Warning);
+                }
+                (Some(Work::Deps(_)), Err(e)) => {
+                    self.say(e, Kind::Warning);
+                }
+                (Some(Work::Deps(_)), Ok(lines)) => {
+                    self.say(fmt(self.t("m_deps_done"), &[&lines.join("
+")]), Kind::Info);
+                }
+                _ => {}
+            }
+        }
+        if let Some((export, rx)) = &self.share_rx
+            && let Ok(done) = rx.try_recv()
+        {
+            let export = *export;
+            self.share_rx = None;
+            match done {
+                // The dialog cancelled.
+                None => {}
+                Some((file, Ok(note))) if export => {
+                    paths::show_in_folder(&file);
+                    self.say(note, Kind::Info);
+                }
+                Some((_, Ok(note))) => {
+                    // What the files now hold becomes the launcher's, so that PLAY keeps it.
+                    play::sync_from_game(&mut self.s, self.root.layer.as_ref());
+                    self.say(fmt(self.t("m_imported"), &[&note]), Kind::Info);
+                }
+                Some((_, Err(None))) => self.say(self.t("m_share_no_game"), Kind::Warning),
+                Some((_, Err(Some(e)))) => self.say(fmt(self.t("m_share_failed"), &[&e]), Kind::Warning),
+            }
+        }
+        if let Some(rx) = &self.folder_rx
+            && let Ok(picked) = rx.try_recv()
+        {
+            self.folder_rx = None;
+            if let Some(p) = picked {
+                self.s.set("game_dir", p.display().to_string().trim_end_matches('\\'));
+            }
+        }
+        if self.task.is_some() || matches!(self.check, Check::Checking(_)) || self.hw_rx.is_some() || self.folder_rx.is_some() || self.share_rx.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
+        }
+    }
+
+    fn on_update(&mut self) {
+        let Check::New(rel) = &self.check else {
+            self.start_check();
+            return;
+        };
+        if !rel.ready { self.page=5;self.hub.jump=true;return; }
+        self.confirm_release(rel.clone());
+    }
+
+    fn keys(&mut self, ctx: &egui::Context) -> bool {
+        let mut play = false;
+        ctx.input(|i| {
+            if i.modifiers.ctrl && !i.modifiers.alt {
+                if i.key_pressed(egui::Key::Num7){self.page=7;}
+                if i.key_pressed(egui::Key::Num8){self.page=7;self.news.tab=5;self.news.reset();}
+                if i.key_pressed(egui::Key::Num0) {self.page=6;}
+                let keys = [egui::Key::Num1, egui::Key::Num2, egui::Key::Num3, egui::Key::Num4, egui::Key::Num5, egui::Key::Num6];
+                for (n, k) in keys.iter().enumerate() {
+                    if i.key_pressed(*k) {
+                        self.page = n;
+                    }
+                }
+                if i.key_pressed(egui::Key::PageDown) {
+                    self.page = [1,2,3,4,5,7,0,6][self.page];
+                }
+                if i.key_pressed(egui::Key::PageUp) {
+                    self.page = [6,0,1,2,3,4,7,5][self.page];
+                }
+            } else if i.key_pressed(egui::Key::Enter) && !i.modifiers.any() {
+                play = true;
+            }
+        });
+        play && !ctx.egui_wants_keyboard_input() && !egui::Popup::is_any_open(ctx) && self.task.is_none() && self.dialogs.is_empty() && self.folder_rx.is_none()
+    }
+}
+
+// ---- widgets ----
+
+fn paint_text(ui: &egui::Ui, pos: egui::Pos2, anchor: Align2, s: &str, font: FontId, color: Color32) -> Rect {
+    ui.painter().text(pos, anchor, s, font, color)
+}
+
+fn button(ui: &mut egui::Ui, s: &str, primary: bool, min_width: f32, height: f32) -> egui::Response {
+    let enabled = ui.is_enabled();
+    let (fill, stroke, color) = if primary {
+        (if enabled { c::ACCENT } else { c::OFF }, Stroke::NONE, if enabled { c::WHITE } else { c::DIM })
+    } else {
+        (if enabled { c::FIELD } else { c::FIELD_OFF }, Stroke::new(1.0, c::FIELD_LINE), if enabled { c::TEXT } else { c::DIM })
+    };
+    let b = egui::Button::new(RichText::new(s).color(color).font(if primary { cond(11.5) } else { body() }))
+        .fill(fill)
+        .stroke(stroke)
+        .corner_radius(CornerRadius::same(if primary { 6 } else { 5 }))
+        .min_size(vec2(min_width, height));
+    let r = ui.add(b);
+    if primary && enabled && r.hovered() {
+        ui.painter().rect_filled(r.rect, CornerRadius::same(12), Color32::from_white_alpha(14));
+    }
+    r
+}
+
+/// An information bar (`warn`: the warning's colour and glyph).
+fn banner(ui: &mut egui::Ui, s: &str, warn: bool) {
+    egui::Frame::new().fill(c::CARD).corner_radius(CornerRadius::same(12)).inner_margin(egui::Margin { left: 44, right: 16, top: 11, bottom: 11 }).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.add(egui::Label::new(RichText::new(s).font(desc()).color(c::BANNER_TEXT)).wrap());
+        let r = ui.min_rect();
+        let outer = r.expand2(vec2(0.0, 11.0));
+        let left = outer.left() - 44.0;
+        ui.painter().rect_filled(Rect::from_min_size(pos2(left, outer.top() + 6.0), vec2(3.0, outer.height() - 12.0)), 1.0, if warn { c::WARN } else { c::SUB });
+        paint_text(ui, pos2(left + 24.0, outer.center().y), Align2::CENTER_CENTER, if warn { "\u{E7BA}" } else { "\u{E946}" }, icon(11.0), if warn { c::WARN } else { c::SUB });
+    });
+    ui.add_space(4.0);
+}
+
+
+include!("highlights.rs");
+include!("interior.rs");
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.first_frames(&ctx);
+        self.poll(&ctx);
+        let enter = self.keys(&ctx);
+        self.shell(ui,&ctx);
+        if (self.updating() || matches!(self.task.as_ref().map(|t|&t.work),Some(Work::Lab { .. }))) && ctx.input(|i|i.viewport().close_requested()){ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);}
+        if enter && self.page!=7 && self.page!=5 && self.root.layer.is_some() {
+            self.play(&ctx, 0);
+        }
+        if let Some(then) = self.show_dialog(&ctx) {
+            self.run(then, &ctx);
+            ctx.request_repaint();
+        }
+        if self.s != self.saved {
+            if let Err(err)=self.s.save(&self.root.ini()){self.say(err.to_string(),Kind::Error);}
+            self.saved = self.s.clone();
+        }
+    }
+}
+
+pub fn window_icon()->egui::IconData {
+    let im=image::load_from_memory(include_bytes!("../assets/vista.png")).expect("embedded icon").into_rgba8();
+    egui::IconData{width:im.width(),height:im.height(),rgba:im.into_raw()}
+}
+include!("vista.rs");
+include!("news.rs");
+include!("lab_ui.rs");
+include!("center.rs");
+
+
+

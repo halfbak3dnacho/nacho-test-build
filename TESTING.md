@@ -1,8 +1,9 @@
 # Nacho low-tier public testing guide (2026-12-22-r2 test build)
 
-This is the public **test build** repository for low-tier `nacho` test updates. The stable
-low-tier build stays at
-[halfbak3dnacho/nacho release nacho-v1.0.11](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.11).
+This is the public **test build** repository for low-tier `nacho` test updates: test docs,
+feedback and the **build source** (`source/`). The stable low-tier build (compiled package, no
+saves) stays at
+[halfbak3dnacho/Nacho-RDNA1 release nacho-v1.0.11](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/tag/nacho-v1.0.11).
 
 **2026-12-22-r2 build: NOT yet run on hardware by the packager.** It follows the 2026-12-21 test
 build, which was tested on RDNA 1 hardware (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM): launches,
@@ -26,10 +27,11 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
 
 ### Test build
 - File: `nacho-test-build-2026-12-22-r2.zip`
-  - size: 85,480,573 bytes
-  - SHA-256: `6B56FE0908132A9987CAD49370E94E01A9A5C3A7FEFED595C01F22CE0EB68B21`
+  - size: 83,420,464 bytes
+  - SHA-256: `44FE97924B0A978F2BA6CDDC4E8833BA60D8C47A2CFE67575FF2367701414671`
   - download: [nacho-test-build-2026-12-22-r2.zip](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-22-r2/nacho-test-build-2026-12-22-r2.zip)
 - Sidecar: [`nacho-test-build-2026-12-22-r2.sha256.txt`](nacho-test-build-2026-12-22-r2.sha256.txt)
+- Repacked 2026-12-22: **no saves are included** - `data\` (saves/storage) was removed from the zip and the bundled READMEs now say the game starts with a fresh save; engine, launcher, shaders and all other files are byte-identical to the first publication (same engine/launcher SHAs below) and the new zip size/SHA-256 reflect only that repack.
 - Engine `bin\larp.exe` (16,716,800 bytes, SHA-256
   `25B2D403E2CEE7AF07428A1FC9EB54847BCF3DF677CC48F7574BCA3B632E5922`): LumeGX 1.0.8 (`d9b9e5e`) + F1/F5 + view-slack + dstorage exact-fill test +
   `9a411b6` (Series S 1080p swap-chain cap; ambient fill exposure scaling; traced screen-probe
@@ -61,12 +63,15 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
   - 162 official shader-replace files unchanged.
 - Launcher: `Play Nacho Launcher.exe` (96,768 bytes, SHA-256
   `C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176`), unchanged from 2026-12-21.
-- Source (GPL-3.0-or-later): `nacho-lume-engine-source-54d687f.zip` (17,533,832 bytes, SHA-256
+- Source (GPL-3.0-or-later): in this repository under [`source/engine/`](source/engine/)
+  (engine workspace at `54d687f`) and [`source/launcher/`](source/launcher/) (Play Nacho
+  Launcher v3); see [SOURCE.md](SOURCE.md). The same source is attached to the release as
+  `nacho-lume-engine-source-54d687f.zip` (17,533,832 bytes, SHA-256
   `158D41437707E230430BAB6E6BBC04676EFAE05CB5F1B8FBF9F9479D7A57A772`) and
-  `nacho-launcher-v3-source.zip` (84,901 bytes) on the same release. The stable v1.0.11
-  whole build is downloadable from the public repo
-  [halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1) (green
-  **Code** -> **Download ZIP**).
+  `nacho-launcher-v3-source.zip` (84,901 bytes). The stable v1.0.11 compiled build (no saves)
+  is [nacho-low-tier.zip](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/download/nacho-v1.0.11/nacho-low-tier.zip);
+  its source is [halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1) at
+  tag `nacho-v1.0.11`.
 
 ## Who can help
 
@@ -86,7 +91,7 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
    ```powershell
    Get-FileHash .\nacho-test-build-2026-12-22-r2.zip -Algorithm SHA256
    ```
-   It must match `6B56FE0908132A9987CAD49370E94E01A9A5C3A7FEFED595C01F22CE0EB68B21`.
+   It must match `44FE97924B0A978F2BA6CDDC4E8833BA60D8C47A2CFE67575FF2367701414671`.
    Or: `certutil -hashfile nacho-test-build-2026-12-22-r2.zip SHA256`.
 2. **Extract to a new empty folder** (for example `C:\nacho-test-20261222-r2`). Do not extract
    over your stable `nacho` folder or your game folder. Close the game first; keep your stable
@@ -129,7 +134,7 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
 
 Open an issue: [testing-report template](https://github.com/halfbak3dnacho/nacho-test-build/issues/new?template=testing-report.md)
 (or use [TESTING-REPORT-TEMPLATE.md](TESTING-REPORT-TEMPLATE.md)). Include:
-- exact zip filename + SHA-256, whether it was this test build (2026-12-22-r2), 2026-12-21, 2026-12-18, or stable `nacho-v1.0.10`
+- exact zip filename + SHA-256, whether it was this test build (2026-12-22-r2), 2026-12-21, 2026-12-18, or stable `nacho-v1.0.11`
 - GPU/VRAM, driver version, CPU, RAM, Windows version, display/output resolution + scaling
 - fresh or warm cache, route/settings, what happened, expected vs actual
 - `logs\play.log` (zipped) - required for Step 1 and Step 2; `user.env`, `nacho-build-record.txt`;
