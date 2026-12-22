@@ -77,7 +77,16 @@ samples with `two ~ 2^e` and no layout/no-view WARN; Step 2 = only then add
   `C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176`), v3 with GPU / TIER
   auto-detect and Options overlay.
 
-### Source assets (GPL-3.0-or-later, see LICENSE)
+### Source assets and public build repository (GPL-3.0-or-later, see LICENSE)
+
+**Whole build + complete source in one public repo:**
+[halfbak3dnacho/nacho-low-tier](https://github.com/halfbak3dnacho/nacho-low-tier) - the
+playable low-tier build is at the repository root (this r2 build: `bin\`, `data\`,
+`Play Nacho Launcher.exe`, package READMEs) together with the complete engine source
+(`main` = engine `54d687f`) and launcher v3 source (`launcher\`). Click the green **Code**
+button and choose **Download ZIP** to download the whole build, or `git clone` it.
+
+The source assets attached to this release remain for reference:
 - [`nacho-lume-engine-source-54d687f.zip`](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-22-r2/nacho-lume-engine-source-54d687f.zip)
   - 17,533,832 bytes (SHA-256 `158D41437707E230430BAB6E6BBC04676EFAE05CB5F1B8FBF9F9479D7A57A772`) - complete corresponding source of the engine `bin\larp.exe` above
     (`git archive` of commit `54d687f` = LumeGX 1.0.8 `d9b9e5e` + F1/F5 `f760c72` +
@@ -118,11 +127,18 @@ RDNA 1 testers (RX 5000 series / related RDNA 1 Radeon Pro cards; 6-8 GB target)
 ## Source and license
 
 - Engine: modified LumeGX 1.0.8 by gabztoo and contributors (GPL-3.0-or-later), plus the
-  patches and commits listed above; complete corresponding source is the
-  `nacho-lume-engine-source-54d687f.zip` release asset. Upstream stable source notes:
+  patches and commits listed above; the whole build and complete corresponding source are
+  in the public build repository
+  [halfbak3dnacho/nacho-low-tier](https://github.com/halfbak3dnacho/nacho-low-tier)
+  (`main` = engine `54d687f` + launcher v3 source + build files at the root; green
+  **Code** -> **Download ZIP**). The
+  `nacho-lume-engine-source-54d687f.zip` release asset remains for reference. Upstream
+  stable source notes:
   [halfbak3dnacho/nacho SOURCE.md](https://github.com/halfbak3dnacho/nacho/blob/main/SOURCE.md).
-- Launcher: `Play Nacho Launcher.exe` source is the `nacho-launcher-v3-source.zip` release
-  asset (GPL-3.0-or-later); the unchanged upstream `LumeGX Launcher.exe` (LumeGX Vista by
+- Launcher: `Play Nacho Launcher.exe` source is `launcher/` in
+  [halfbak3dnacho/nacho-low-tier](https://github.com/halfbak3dnacho/nacho-low-tier)
+  (GPL-3.0-or-later; the `nacho-launcher-v3-source.zip` release asset remains for
+  reference); the unchanged upstream `LumeGX Launcher.exe` (LumeGX Vista by
   dgm21, GPL-3.0-or-later) is bundled as-is in the package.
 - This test package contains no game files. Not affiliated with Rockstar Games or Take-Two
   Interactive.
