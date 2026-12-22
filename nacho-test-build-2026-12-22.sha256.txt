@@ -1,0 +1,12 @@
+nacho public combined test build 2026-12-22 (white-out work: log-only exposure guard + room-mark sky cut; not yet hardware-run; feedback wanted)
+Zip: nacho-test-build-2026-12-22.zip
+Zip bytes: 85484184
+Zip SHA-256: E5839E31226F1963C7D97654B8B6C125E9B532EAB681FBD6B1C172ADADD4C2B1
+Entries: 219 (files + empty dirs), forward-slash paths, root nacho-public-test-20261222/
+Engine: bin/larp.exe 16,712,704 bytes SHA-256 E695EA9F3D654520E8C3EA19D6BB620711A170456DE6C9DF9539FEBC367E94D1
+Launcher: Play Nacho Launcher.exe 96,768 bytes SHA-256 C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176 (unchanged)
+Engine: LumeGX 1.0.8 d9b9e5e + F1/F5 + view-slack + dstorage exact-fill test + 9a411b6 + 417f963 (ambient fill log fix + room_sky; room-mark sky cut LARP_AMBIENT_ROOM_SKY default on no-RT; exposure guard pass behind PS_CalculateExposure: log-only by default LARP_EXPOSURE_LOG, rise cap LARP_EXPOSURE_RISE off by default / 0.02 opt-in step 2, read-only when off).
+Shaders: 162 official LumeGX 1.0.8 shader-replace files unchanged.
+Source assets (GPL-3.0-or-later): nacho-lume-engine-source-417f963.zip (17,532,585 bytes); nacho-launcher-v3-source.zip (84,901 bytes)
+Status: NOT yet hardware-run; offline only: larp-gpu 188 passed/14 ignored (default), 190/14 (--features diagnostics); shader compile test includes the guard shader; clippy clean on added lines; Haiku review: code accepted for shipment, two-step test order required (Step 1 log only: send logs\play.log; Step 2 only after Step 1 log shows the capture line and two ~ 2^e samples: LARP_EXPOSURE_RISE=0.02). Local no-RT run on RX 9060 XT blocked by the fork's pre-existing amdxc64.dll crash (2026-12-21 exe crashes identically as control).
+Fallback: standard nacho-low-tier.zip (nacho-v1.0.10) or previous test build 2026-12-21.
