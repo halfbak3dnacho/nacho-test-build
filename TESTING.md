@@ -1,48 +1,68 @@
-# Nacho low-tier public testing guide (2026-12-22 test build)
+# Nacho low-tier public testing guide (2026-12-22-r2 test build)
 
 This is the public **test build** repository for low-tier `nacho` test updates. The stable
 low-tier build stays at
 [halfbak3dnacho/nacho release nacho-v1.0.10](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.10).
 
-**2026-12-22 build: NOT yet run on hardware by the packager.** It follows the 2026-12-21 test
+**2026-12-22-r2 build: NOT yet run on hardware by the packager.** It follows the 2026-12-21 test
 build, which was tested on RDNA 1 hardware (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM): launches,
-runs in the world and is playable. Verified offline only for 2026-12-22: unit tests, shader
-compilation and Haiku review. Your `logs\play.log` is the first hardware check of the new exposure
-log (see TWO-STEP TEST below). Keep `nacho-low-tier.zip` as your default/fallback and roll back if
-anything misbehaves.
+runs in the world and is playable. Verified offline only for 2026-12-22-r2: unit tests, shader
+compilation, independent static review (PEACHES) and Haiku review. Your `logs\play.log` is the
+first hardware check of the new exposure log (see TWO-STEP TEST below). Keep `nacho-low-tier.zip`
+as your default/fallback and roll back if anything misbehaves.
+
+**Do not use the first 2026-12-22 build (engine `417f963`)** - it lacked the pixel-draw exposure
+hook, so its log could show the capture line but no `follows`/sample lines. This r2 build
+(`54d687f`) replaces it.
 
 ## What you can test
 
-Latest release: [nacho-test-2026-12-22](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-22)
+Latest release: [nacho-test-2026-12-22-r2](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-22-r2)
 
-Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM-DD.zip` and `nacho-test-build-YYYY-MM-DD.sha256.txt`; the earlier 2026-12-18 build keeps its original names. The 2026-12-22 zip keeps the internal archive root `nacho-public-test-20261222/`.
-(previous: [nacho-test-2026-12-21](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-21),
-[nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218))
+Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM-DD.zip` and `nacho-test-build-YYYY-MM-DD.sha256.txt`; this same-day fix-up is `nacho-test-2026-12-22-r2` /
+`nacho-test-build-2026-12-22-r2.zip`. Previous builds: [nacho-test-2026-12-22](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-22)
+(withdrawn), [nacho-test-2026-12-21](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-test-2026-12-21),
+[nacho-testing-20261218](https://github.com/halfbak3dnacho/nacho-test-build/releases/tag/nacho-testing-20261218).
 
 ### Test build
-- File: `nacho-test-build-2026-12-22.zip`
-  - size: 85,484,184 bytes
-  - SHA-256: `E5839E31226F1963C7D97654B8B6C125E9B532EAB681FBD6B1C172ADADD4C2B1`
-  - download: [nacho-test-build-2026-12-22.zip](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-22/nacho-test-build-2026-12-22.zip)
-- Sidecar: [`nacho-test-build-2026-12-22.sha256.txt`](nacho-test-build-2026-12-22.sha256.txt)
-- Engine `bin\larp.exe` (16,712,704 bytes, SHA-256
-  `E695EA9F3D654520E8C3EA19D6BB620711A170456DE6C9DF9539FEBC367E94D1`): LumeGX 1.0.8 (`d9b9e5e`) + F1/F5 + view-slack + dstorage exact-fill test +
+- File: `nacho-test-build-2026-12-22-r2.zip`
+  - size: 85,480,573 bytes
+  - SHA-256: `6B56FE0908132A9987CAD49370E94E01A9A5C3A7FEFED595C01F22CE0EB68B21`
+  - download: [nacho-test-build-2026-12-22-r2.zip](https://github.com/halfbak3dnacho/nacho-test-build/releases/download/nacho-test-2026-12-22-r2/nacho-test-build-2026-12-22-r2.zip)
+- Sidecar: [`nacho-test-build-2026-12-22-r2.sha256.txt`](nacho-test-build-2026-12-22-r2.sha256.txt)
+- Engine `bin\larp.exe` (16,716,800 bytes, SHA-256
+  `25B2D403E2CEE7AF07428A1FC9EB54847BCF3DF677CC48F7574BCA3B632E5922`): LumeGX 1.0.8 (`d9b9e5e`) + F1/F5 + view-slack + dstorage exact-fill test +
   `9a411b6` (Series S 1080p swap-chain cap; ambient fill exposure scaling; traced screen-probe
-  bounce light OFF by default) + commit `417f963`:
-  - **Ambient fill log fixed**: `ambient fill: ...` now prints once on the first fill and carries
-    `room_sky=true/false`.
-  - **Room-mark sky cut** (`LARP_AMBIENT_ROOM_SKY`, default ON on non-RT hosts; `0`/`off` = old
-    behaviour): when the interior mask is absent (the default) the title's room mark also counts
-    the screen as inside for the sky term in the fill (0.1x on top of `open_to_sky`'s 0.1x).
-  - **Exposure guard pass** behind `PS_CalculateExposure`: logs the capture line (`exposure: a
-    small buffer view PS_CalculateExposure writes ...`) and, at most every 5 s, the exposure the
-    title actually wrote (`e`, `two`, `e_after`, `held`, `reset`, `over_upper`, `lower`, `upper`,
-    `title_upper`, `rise`, `fps`, `ev_per_s`, counts). `LARP_EXPOSURE_LOG=0` silences it.
+  bounce light OFF by default) + `417f963` + `54d687f`:
+  - **Exposure guard follows the pixel draw** (`54d687f`): `PS_CalculateExposure`
+    (`00fae01469d3945d`) is a pixel shader; the pipeline is checked at bind and the guard pass is
+    recorded after the draw ran in draw, indexed draw, mesh dispatch (direct/records) and
+    execute_indirect graphics/mesh-record paths. Exposure pipelines are never deferred/batched/
+    records; compute paths unchanged; the graphics hook does not touch the stencil mask/ambient
+    state.
+  - **Exposure log**: capture line (`exposure: a small buffer view PS_CalculateExposure writes
+    ...`), `follows` line (`exposure: the guard pass follows PS_CalculateExposure's state buffer
+    ...` with address, bytes, format, candidates, rise, lower, upper, title_upper; first sample
+    and new buffer), and sample lines at most every 5 s + first + status change (`exposure:
+    PS_CalculateExposure's exposure E and 2^E ...` with `e`, `two`, `e_after`, `held`, `reset`,
+    `over_upper`, `lower`, `upper`, `title_upper`, `rise`, `fps`, `ev_per_s`, counts).
+    `LARP_EXPOSURE_LOG=0` silences it (default ON on non-RT hosts).
+  - **Capture safety**: bounds check of the captured view against its host copy before the
+    guard view is made; `candidates` count in the `follows` line; `LARP_EXPOSURE_RISE` refuses
+    to write when >1 candidate view was bound in that bind or a sample failed the (2^E, E)
+    layout check (warn once; resumes on a new target/valid sample); a second draw under one
+    bind logs the right warning (one guard a bind); read-only guard holds the copy for the list
+    (no copy-back).
   - **Rise cap OFF by default** (`LARP_EXPOSURE_RISE=0.02` to enable for Step 2 only).
+  - From `417f963`: **ambient fill log fixed** (`ambient fill: ...` prints once on the first
+    fill and carries `room_sky=true/false`); **room-mark sky cut** (`LARP_AMBIENT_ROOM_SKY`,
+    default ON on non-RT hosts; `0`/`off` = old behaviour) cuts the fill's sky term in rooms
+    marked by the title when the interior mask is absent.
   - 162 official shader-replace files unchanged.
 - Launcher: `Play Nacho Launcher.exe` (96,768 bytes, SHA-256
   `C2168C92426FE1EA2173DD86A8941D98A0CC57EB47531895ACF2F2141EF57176`), unchanged from 2026-12-21.
-- Source (GPL-3.0-or-later): `nacho-lume-engine-source-417f963.zip` (17,532,585 bytes) and
+- Source (GPL-3.0-or-later): `nacho-lume-engine-source-54d687f.zip` (17,533,832 bytes, SHA-256
+  `158D41437707E230430BAB6E6BBC04676EFAE05CB5F1B8FBF9F9479D7A57A772`) and
   `nacho-launcher-v3-source.zip` (84,901 bytes) on the same release.
 
 ## Who can help
@@ -61,23 +81,24 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
 
 1. **Verify the download.** In PowerShell:
    ```powershell
-   Get-FileHash .\nacho-test-build-2026-12-22.zip -Algorithm SHA256
+   Get-FileHash .\nacho-test-build-2026-12-22-r2.zip -Algorithm SHA256
    ```
-   It must match `E5839E31226F1963C7D97654B8B6C125E9B532EAB681FBD6B1C172ADADD4C2B1`.
-   Or: `certutil -hashfile nacho-test-build-2026-12-22.zip SHA256`.
-2. **Extract to a new empty folder** (for example `C:\nacho-test-20261222`). Do not extract over
-   your stable `nacho` folder or your game folder. Close the game first; keep your stable
+   It must match `6B56FE0908132A9987CAD49370E94E01A9A5C3A7FEFED595C01F22CE0EB68B21`.
+   Or: `certutil -hashfile nacho-test-build-2026-12-22-r2.zip SHA256`.
+2. **Extract to a new empty folder** (for example `C:\nacho-test-20261222-r2`). Do not extract
+   over your stable `nacho` folder or your game folder. Close the game first; keep your stable
    package/saves as backup.
 3. **First start.** Double-click `Play Nacho Launcher.exe` and pick the folder containing
    `game_scarlett_master.exe`. First load can be slow while the cache builds; later launches reuse
    `cache\`.
-4. **Two-step white-out test (2026-12-22 build; please follow the order):**
+4. **Two-step white-out test (2026-12-22-r2 build; please follow the order):**
    - **Step 1 - log only (default build: add nothing to `user.env`):** play normally, including the
      places where the white flash happened (hotel rooms, crouching next to a car in daytime, camera
      looking up/around in a car over a bright parking lot), for a few minutes. Close the game and
      send `logs\play.log`. Step 1 is accepted only if the log shows:
-     - `exposure: a small buffer view PS_CalculateExposure writes` (capture OK; if missing, the
-       state buffer is a root UAV and the guard is off, so the rise would do nothing anyway);
+     - `exposure: a small buffer view PS_CalculateExposure writes` (capture OK);
+     - `exposure: the guard pass follows PS_CalculateExposure's state buffer ...` (the pixel-draw
+       hook fired; this line is absent in the withdrawn first 2026-12-22 build);
      - exposure sample lines where `two` ~ 2^`e` (status 0), with no WARN "does not look like
        (2^E, E)" and no WARN "... no small unordered buffer view was bound";
      - the `ambient fill: ... room_sky=...` line once.
@@ -86,8 +107,8 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
    - **Step 2 - rise cap (only after Step 1's log is clean):** add this line to `user.env` beside
      the launcher, restart: `LARP_EXPOSURE_RISE=0.02`. Compare with the same play without it
      (Step 1 log): look for `held_frames` > 0 / `held=true`, `e_after` < `e`, `over_upper`, and
-     `e` vs `upper`/`title_upper`. If Step 1 shows a layout mismatch, do NOT set
-     `LARP_EXPOSURE_RISE`.
+     `e` vs `upper`/`title_upper`. If Step 1 shows a layout mismatch, multiple candidates, or no
+     `follows` line, do NOT set `LARP_EXPOSURE_RISE`.
    - Switches: `LARP_EXPOSURE_RISE` (default off; `0.02` enables; `off`/`0` off),
      `LARP_AMBIENT_ROOM_SKY` (default on for non-RT; `0`/`off` off), `LARP_EXPOSURE_LOG` (default
      on for non-RT; `0`/`off` off). Order for A/B: Step 1 with rise off first; then Step 2 rise
@@ -105,7 +126,7 @@ Naming: test builds use `nacho-test-YYYY-MM-DD` (tag), `nacho-test-build-YYYY-MM
 
 Open an issue: [testing-report template](https://github.com/halfbak3dnacho/nacho-test-build/issues/new?template=testing-report.md)
 (or use [TESTING-REPORT-TEMPLATE.md](TESTING-REPORT-TEMPLATE.md)). Include:
-- exact zip filename + SHA-256, whether it was this test build, 2026-12-21, 2026-12-18, or stable `nacho-v1.0.10`
+- exact zip filename + SHA-256, whether it was this test build (2026-12-22-r2), 2026-12-21, 2026-12-18, or stable `nacho-v1.0.10`
 - GPU/VRAM, driver version, CPU, RAM, Windows version, display/output resolution + scaling
 - fresh or warm cache, route/settings, what happened, expected vs actual
 - `logs\play.log` (zipped) - required for Step 1 and Step 2; `user.env`, `nacho-build-record.txt`;
