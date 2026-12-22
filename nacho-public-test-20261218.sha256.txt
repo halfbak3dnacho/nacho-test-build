@@ -9,5 +9,5 @@ Engine: clean LumeGX 1.0.8 d9b9e5e + F1/F5 + view-slack backport + dstorage exac
 Shaders: 162 official LumeGX 1.0.8 shader-replace files unchanged.
 Status: offline unit/contract tests pass; Haiku APPROVE; NOT hardware-tested on RDNA 1; no performance/visual claim.
 Note: repacked 2026-12-22 without saves (data\ removed; bundled READMEs updated to say no saves are included; engine, launcher, shaders and all other files byte-identical to the first publication).
-Source (GPL-3.0-or-later): release source zip nacho-lume-engine-source (see the release assets).
+Source (GPL-3.0-or-later): these engine changes are in the stable source repo https://github.com/halfbak3dnacho/Nacho-RDNA1 (which adds 9a411b6).
 Fallback: standard nacho-low-tier.zip (nacho-v1.0.11, Nacho-RDNA1 release).

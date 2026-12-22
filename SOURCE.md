@@ -57,7 +57,11 @@ shipped in the `nacho-test-2026-12-22-r2` release zip. The release zips carry no
 - `nacho-test-2026-12-21` (engine `9a411b6`): the same engine source as the stable build, see
   [Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1) at tag `nacho-v1.0.11`; release
   source zip `nacho-lume-engine-source-9a411b6.zip`.
-- `nacho-testing-20261218` (engine before `9a411b6`): source zip attached to that release.
+- `nacho-testing-20261218` (engine before `9a411b6`: LumeGX 1.0.8 `d9b9e5e` + F1/F5 `f760c72`
+  + view-slack `1954383` + dstorage test `ae7bd77`): no source zip was attached to that
+  release; the stable source snapshot
+  [Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1) at tag `nacho-v1.0.11` contains
+  those changes plus `9a411b6`.
 
 ## License
 
