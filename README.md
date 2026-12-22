@@ -2,7 +2,7 @@
 
 This is the public **test build** repository for low-tier `nacho` updates. It is **not
 the stable release**. The stable low-tier build stays at
-[halfbak3dnacho/nacho release nacho-v1.0.10](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.10).
+[halfbak3dnacho/nacho release nacho-v1.0.11](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.11).
 
 > **2026-12-22-r2 build: NOT yet run on hardware by the packager.** It follows the 2026-12-21
 > test build, which was tested on RDNA 1 hardware (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM):
@@ -12,7 +12,7 @@ the stable release**. The stable low-tier build stays at
 > test build - feedback is wanted, other RDNA 1 cards and drivers are not yet validated, and no
 > FPS, performance or broad stability claim is made. Keep the standard package as your
 > default/fallback:
-> [nacho-low-tier.zip](https://github.com/halfbak3dnacho/nacho/releases/download/nacho-v1.0.10/nacho-low-tier.zip).
+> [nacho-low-tier.zip](https://github.com/halfbak3dnacho/nacho/releases/download/nacho-v1.0.11/nacho-low-tier.zip).
 >
 > **The first 2026-12-22 build (engine `417f963`) is withdrawn - do not use it.** Its exposure
 > guard only hooked compute dispatch paths; `PS_CalculateExposure` is a pixel shader, so the log

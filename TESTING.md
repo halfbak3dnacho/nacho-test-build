@@ -2,7 +2,7 @@
 
 This is the public **test build** repository for low-tier `nacho` test updates. The stable
 low-tier build stays at
-[halfbak3dnacho/nacho release nacho-v1.0.10](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.10).
+[halfbak3dnacho/nacho release nacho-v1.0.11](https://github.com/halfbak3dnacho/nacho/releases/tag/nacho-v1.0.11).
 
 **2026-12-22-r2 build: NOT yet run on hardware by the packager.** It follows the 2026-12-21 test
 build, which was tested on RDNA 1 hardware (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM): launches,
