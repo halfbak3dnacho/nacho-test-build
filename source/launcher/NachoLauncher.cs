@@ -1974,6 +1974,13 @@ internal static class Program
             psi.EnvironmentVariables["LARP_SUBRENDER_WORKERS"] = "5";
             psi.EnvironmentVariables["LARP_FRAME_GENERATION"] = "off";
 
+            // Low-tier defaults (v3.2): texture detail FULL; view distance (draw scale) 50%;
+            // traffic & crowd density 50% - low-tier GPUs (6-8 GB) pair with low-tier CPUs.
+            // user.env still overrides these.
+            psi.EnvironmentVariables["LARP_TEXTURE_DETAIL"] = "full";
+            psi.EnvironmentVariables["LARP_DRAW_SCALE"] = "50%";
+            psi.EnvironmentVariables["LARP_TRAFFIC_DENSITY"] = "50%";
+            psi.EnvironmentVariables["LARP_CROWD_DENSITY"] = "50%";
             if (titleId == null)
             {
                 // No MicrosoftGame.config title id: the engine takes the choices as variables.
@@ -1983,7 +1990,6 @@ internal static class Program
                 string frameRate = (optionsFrame == "30" || optionsFrame == "40" || optionsFrame == "60") ? optionsFrame : "30";
                 psi.EnvironmentVariables["LARP_FRAME_RATE"] = frameRate;
                 psi.EnvironmentVariables["LARP_SHARPENING"] = "0.6";
-                psi.EnvironmentVariables["LARP_TEXTURE_DETAIL"] = "1 level down";
                 psi.EnvironmentVariables["LARP_FIRST_PERSON"] = "off";
                 psi.EnvironmentVariables["LARP_PROMPTS"] = "auto";
                 psi.EnvironmentVariables["LARP_CONTROLS"] = "auto";
@@ -2165,7 +2171,7 @@ internal static class Program
             a("frame_generation", "off");
             a("exposure", "default");
             a("lod_scale", "0.5");
-            a("texture_detail", "1 level down");
+            a("texture_detail", "full");
             a("first_person", "off");
             a("darner_mouse", "off");
             a("borderless", "on");

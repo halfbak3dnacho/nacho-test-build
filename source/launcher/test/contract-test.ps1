@@ -146,12 +146,16 @@ try {
         Check ($envMap['LARP_AMBIENT_ROOMS'] -eq '1') 'LARP_AMBIENT_ROOMS=1'
         Check ($envMap['LARP_SUBRENDER_WORKERS'] -eq '5') 'LARP_SUBRENDER_WORKERS=5'
         Check ($envMap['LARP_FRAME_GENERATION'] -eq 'off') 'frame generation forced off over user.env'
+        Check ($envMap['LARP_TEXTURE_DETAIL'] -eq 'full') 'LARP_TEXTURE_DETAIL=full (v3.2)'
+        Check ($envMap['LARP_DRAW_SCALE'] -eq '50%') 'LARP_DRAW_SCALE=50% (v3.2)'
+        Check ($envMap['LARP_TRAFFIC_DENSITY'] -eq '50%') 'LARP_TRAFFIC_DENSITY=50% (v3.2)'
+        Check ($envMap['LARP_CROWD_DENSITY'] -eq '50%') 'LARP_CROWD_DENSITY=50% (v3.2)'
         Check ($envMap['LARP_NACHO_THEME'] -eq 'sol') 'LARP_NACHO_THEME from nacho-theme.ini (not user.env)'
         Check ($envMap['LARP_UNLOCK_ALL'] -eq '1') 'user.env LARP_UNLOCK_ALL passed'
         Check ($envMap['LARP_TEST_OVERRIDE'] -eq 'hello world') 'user.env value trimming'
         Check (-not $envMap.ContainsKey('LARP_INHERITED')) 'inherited LARP_* not leaked'
         Check (-not $envMap.ContainsKey('LARP_BAD-KEY')) 'invalid user.env key rejected'
-        $expectedKeys = @('LARP_AMBIENT_DAYLIGHT','LARP_AMBIENT_ROOMS','LARP_CACHE_DIR','LARP_CONTROLS_INI','LARP_DATA_DIR','LARP_FRAME_GENERATION','LARP_FSR_PATH','LARP_FSR_VERSION','LARP_GAME_DIR','LARP_MESH_DEFER_PIPELINE','LARP_MESH_REUSE_ARGS','LARP_MESH_SKIP_BINDS','LARP_MNK','LARP_NACHO_THEME','LARP_PIPELINE_BACKGROUND_THREADS','LARP_PIPELINE_HOLD','LARP_RECORDS_CORNER_WEIGHTS','LARP_SKIP_INTRO','LARP_SUBRENDER_WORKERS','LARP_TEST_OVERRIDE','LARP_UNLOCK_ALL')
+        $expectedKeys = @('LARP_AMBIENT_DAYLIGHT','LARP_AMBIENT_ROOMS','LARP_CACHE_DIR','LARP_CONTROLS_INI','LARP_DATA_DIR','LARP_FRAME_GENERATION','LARP_FSR_PATH','LARP_FSR_VERSION','LARP_GAME_DIR','LARP_MESH_DEFER_PIPELINE','LARP_MESH_REUSE_ARGS','LARP_MESH_SKIP_BINDS','LARP_MNK','LARP_NACHO_THEME','LARP_PIPELINE_BACKGROUND_THREADS','LARP_PIPELINE_HOLD','LARP_RECORDS_CORNER_WEIGHTS','LARP_SKIP_INTRO','LARP_SUBRENDER_WORKERS','LARP_TEST_OVERRIDE','LARP_TEXTURE_DETAIL','LARP_TRAFFIC_DENSITY','LARP_UNLOCK_ALL','LARP_DRAW_SCALE','LARP_CROWD_DENSITY')
         if ($wantWorkers) { $expectedKeys += 'LARP_DSTORAGE_WORKERS' }
         $actualKeys = @($envMap.Keys | Sort-Object)
         $expectedSorted = @($expectedKeys | Sort-Object)
@@ -175,7 +179,7 @@ try {
         Check ($settings -match '(?m)^frame_generation = off\r?$') 'settings.ini frame_generation forced off'
         Check ($settings -match '(?m)^upscaler = fsr\r?$') 'settings.ini default upscaler'
         Check ($settings -match '(?m)^upscaler_mode = balanced\r?$') 'settings.ini default upscaler_mode'
-        Check ($settings -match '(?m)^texture_detail = 1 level down\r?$') 'settings.ini default texture_detail'
+        Check ($settings -match '(?m)^texture_detail = full\r?$') 'settings.ini default texture_detail'
         Check ($settings -notmatch '(?m)^frame_generator\s*=') 'settings.ini legacy key removed'
     }
     $menuStylePath = Join-Path $data 'menu_style.ini'
