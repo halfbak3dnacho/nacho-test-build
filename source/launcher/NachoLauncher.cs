@@ -1975,12 +1975,12 @@ internal static class Program
             psi.EnvironmentVariables["LARP_FRAME_GENERATION"] = "off";
 
             // Low-tier defaults (v3.2): texture detail FULL; view distance (draw scale) 50%;
-            // traffic & crowd density 50% - low-tier GPUs (6-8 GB) pair with low-tier CPUs.
+            // traffic & crowd density 65% (next choice up from 50%) - low-tier GPUs (6-8 GB) pair with low-tier CPUs.
             // user.env still overrides these.
             psi.EnvironmentVariables["LARP_TEXTURE_DETAIL"] = "full";
             psi.EnvironmentVariables["LARP_DRAW_SCALE"] = "50%";
-            psi.EnvironmentVariables["LARP_TRAFFIC_DENSITY"] = "50%";
-            psi.EnvironmentVariables["LARP_CROWD_DENSITY"] = "50%";
+            psi.EnvironmentVariables["LARP_TRAFFIC_DENSITY"] = "65%";
+            psi.EnvironmentVariables["LARP_CROWD_DENSITY"] = "65%";
             if (titleId == null)
             {
                 // No MicrosoftGame.config title id: the engine takes the choices as variables.
@@ -2170,7 +2170,17 @@ internal static class Program
             a("upscaler_sharpening", "0.6");
             a("frame_generation", "off");
             a("exposure", "default");
-            a("lod_scale", "0.5");
+            a("grass_lod", "0.5");
+            a("lod_scale", "0.25");
+            a("tex_lod_scale_global", "0.5");
+            a("tex_lod_scale_mat_high", "0.5");
+            a("tex_lod_scale_mat_med", "0.5");
+            a("tex_lod_scale_mat_low", "0.5");
+            a("tex_lod_scale_buildings", "0.5");
+            a("tex_lod_scale_objects", "0.5");
+            a("tex_lod_scale_hd", "0.5");
+            a("tex_lod_scale_orphan_hd", "0.5");
+            a("tex_lod_scale_lod", "0.5");
             a("texture_detail", "full");
             a("first_person", "off");
             a("darner_mouse", "off");
