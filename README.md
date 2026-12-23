@@ -10,7 +10,7 @@ its source is the Nacho-RDNA1 repository at tag `nacho-v1.0.11`.
 
 **No exposure diagnostics by default, room-sky cut off, intro skip in the launcher.** r3 is the
 recommended test build for normal play. It is engine `fb30abe` (9a411b6 + 417f963 + 54d687f +
-r3 defaults) and Play Nacho Launcher v3.1:
+r3 defaults) and Play Nacho Launcher v3.2:
 
 - `LARP_EXPOSURE_LOG` is **off by default**. The PS_CalculateExposure guard pass only runs when
   `LARP_EXPOSURE_LOG=1` or `LARP_EXPOSURE_RISE=0.02` is set (diagnostics opt-in). A plain launch
@@ -19,21 +19,23 @@ r3 defaults) and Play Nacho Launcher v3.1:
   `LARP_AMBIENT_ROOM_SKY=1` to try the r2 room-mark sky cut.
 - DRED and stall diagnostics stay opt-in (engine defaults: `LARP_D3D12_DRED` off, `LARP_STALL_S`
   20 s; the launcher sets neither).
-- Launcher v3.1 (96,768 bytes, SHA-256 `234FA6577BDEF20EBC3EE4731D0A2B295C85A643909D0CA625E1C87506D2552C`)
-  passes `-- -skipToIIS` to the title: the intro video is skipped by default. Other defaults
-  unchanged (Series S low-tier profile, frame generation off, stream budget 2500).
+- Launcher v3.2 (97,280 bytes, SHA-256 `A28D7945DC8BA26F7A976CD78F4BA1AF2DB36CBDE2B98DC6C2AF9FA6BB50E37C`) passes `-- -skipToIIS` to the title (intro video
+  skipped by default) and ships the low-tier profile defaults: `LARP_TEXTURE_DETAIL=full`,
+  `LARP_DRAW_SCALE=50%`, `LARP_TRAFFIC_DENSITY=65%`, `LARP_CROWD_DENSITY=65%`; `settings.ini`
+  defaults `lod_scale=0.25`, `grass_lod=0.5`, `tex_lod_scale_*=0.5`, `texture_detail=full`.
+  Frame generation stays forced off; stream budget 2500; `user.env` overrides.
 
 Motivation: on RDNA 1 hardware r2 (diagnostics ON by default + room-mark sky cut ON) showed
 shadow texture flicker, pixelated/blown-out shadows, room lighting swings and stutter from the
 constant writes. Feedback wanted: r3 with `logs\play.log` if anything is still off.
 
-- Release assets: `nacho-test-build-2026-12-22-r3.zip` (83,424,595 bytes, SHA-256
-  `FC225D193F3C715DC520E785F065B774DEEBE1C7C29F7ECF62F18C4FE8F851BF`),
+- Release assets: `nacho-test-build-2026-12-22-r3.zip` (83,425,913 bytes, SHA-256
+  `94676CFAC060EDC0D55F9AB52168037F0981D63CF124C8F53A8B2E7831DFB40E`),
   `nacho-test-build-2026-12-22-r3.sha256.txt`, `nacho-lume-engine-source-fb30abe.zip`
   (17,534,000 bytes, SHA-256 `4D1411DC08892CF3B0B6F4BCF1AF7DC31FBF362B2015815E2B744B35A376C01C`),
-  `nacho-launcher-v3-source.zip` (84,734 bytes, SHA-256
-  `5ED587C5E3846A695A846D62AC0AC2D61E82FF30E721166EC1091D80D38C6AF9`).
-- Source: `source/engine/` at `fb30abe`, `source/launcher/` (v3.1). Not yet hardware-run;
+  `nacho-launcher-v3-source.zip` (85,119 bytes, SHA-256
+  `BCADDDDEB91D2E47B4181D7C005795787E92B017005F616B5FCC208FA2AB0311`).
+- Source: `source/engine/` at `fb30abe`, `source/launcher/` (v3.2). Not yet hardware-run;
   offline: larp-gpu 188 passed / 14 ignored, launcher self-test + contract test pass.
 - Fallback: stable `nacho-v1.0.11` (Nacho-RDNA1) or the 2026-12-21 test build (engine 9a411b6).
 

@@ -1,4 +1,7 @@
-## 2026-12-22-r3 (play build) quick checks
+## 2026-12-22-r3 (play build, launcher v3.2) quick checks
+
+0. Launcher v3.2 applies the low-tier profile: texture detail full, draw scale 50% (LARP_DRAW_SCALE), traffic/crowd density 65%, `lod_scale=0.25`, `tex_lod_scale_*=0.5`, `grass_lod=0.5`. Override in `user.env` to compare.
+
 
 1. Launch through `Play Nacho Launcher.exe` (v3.1): the intro video is skipped (title arg `-skipToIIS`).
 2. `logs\play.log` should have NO `exposure:` lines on a plain launch (diagnostics off).

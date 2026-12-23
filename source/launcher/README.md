@@ -1,4 +1,4 @@
-# Play Nacho Launcher v3.1 source
+# Play Nacho Launcher v3.2 source
 
 Custom WinForms launcher source for the nacho low-tier (RDNA 1) package.
 
@@ -47,3 +47,8 @@ the official shader-replacement files. The unchanged upstream `LumeGX Launcher.e
 source is in `../apps/larp-launcher/` as upstream ships it.
 
 GPL-3.0-or-later; see `../LICENSE` and `../SOURCE.md`.
+
+
+## v3.2 defaults (low-tier profile)
+
+`LARP_TEXTURE_DETAIL=full`, `LARP_DRAW_SCALE=50%`, `LARP_TRAFFIC_DENSITY=65%`, `LARP_CROWD_DENSITY=65%`; `settings.ini` defaults `lod_scale=0.25`, `grass_lod=0.5`, `tex_lod_scale_*=0.5`, `texture_detail=full`. `user.env` overrides them.
