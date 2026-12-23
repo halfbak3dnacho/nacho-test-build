@@ -222,17 +222,22 @@ fn sky_share() -> f32 {
 
 /// Whether the title's mark of a room over the whole screen counts the
 /// screen as inside for the sky's light in the fill too (`LARP_AMBIENT_ROOM_SKY`:
-/// `off`/`0` turns it off; unset, on a host without ray queries) where the
-/// interior mask is absent (the default: the mask is only made with
-/// `LARP_RT_MISS_INTERIOR`). Without it a room's fill kept the sky's light
-/// cut only by `open_to_sky` (0.1), which in daylight with the fill scaling
-/// and the floor left rooms too bright and at some angles white.
+/// `1`/`on` turns it on; `off`/`0` and unset keep it off). Opt-in since r3:
+/// with the interior mask absent the cut stacked SKY_INSIDE (0.1) on top of
+/// open_to_sky (0.1), and the hard per-frame room mark made rooms flicker dark
+/// and blew out the lighting on RDNA 1 test r2; the default stays 9a411b6's
+/// fill (sky cut only by open_to_sky).
 fn room_sky() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| match std::env::var("LARP_AMBIENT_ROOM_SKY") {
-        Ok(v) if v.trim() == "0" || v.trim().eq_ignore_ascii_case("off") => false,
-        Ok(v) if v.trim() == "1" => true,
-        _ => !larp_shader::emit::host_ray_queries(),
+        Ok(v)
+            if v.trim() == "1"
+                || v.trim().eq_ignore_ascii_case("on")
+                || v.trim().eq_ignore_ascii_case("true") =>
+        {
+            true
+        }
+        _ => false,
     })
 }
 

@@ -1,3 +1,12 @@
+## 2026-12-22-r3 (play build) quick checks
+
+1. Launch through `Play Nacho Launcher.exe` (v3.1): the intro video is skipped (title arg `-skipToIIS`).
+2. `logs\play.log` should have NO `exposure:` lines on a plain launch (diagnostics off).
+3. Play for a few minutes: report any remaining shadow flicker / pixelated shadows / lighting swings
+   or stutter with `logs\play.log` and `user.env`.
+4. To run r2's diagnostics on purpose: `LARP_EXPOSURE_LOG=1` (exposure log + guard pass) and/or
+   `LARP_AMBIENT_ROOM_SKY=1` (room-mark sky cut) in `user.env`.
+
 # Nacho low-tier public testing guide (2026-12-22-r2 test build)
 
 This is the public **test build** repository for low-tier `nacho` test updates: test docs,

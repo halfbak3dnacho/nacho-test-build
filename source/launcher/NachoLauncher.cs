@@ -6,7 +6,8 @@
 //   - same controls.ini classic-keyboard cleanup, data/cache/logs folders, optional
 //     title-id settings.ini and desktop shortcut
 //   - same LARP_* environment, user.env override handling, forced frame generation off
-//   - same bin\larp.exe command line, console series-s and stream budget 2500
+//   - same bin\larp.exe command line, console series-s and stream budget 2500,
+//     plus `-- -skipToIIS` for the title's intro-video skip (v3.1)
 //
 // Branding-only additions (no engine, shader, gameplay or profile changes):
 //   - custom drawn dark UI with Nacho chip mark, wordmark and theme tokens
@@ -2003,7 +2004,10 @@ internal static class Program
             psi.EnvironmentVariables["LARP_NACHO_THEME"] = ReadTheme(root);
 
             string gameExe = Path.Combine(gameDir, GameExe);
-            string args = "run \"" + gameExe + "\" --execute --console series-s --stream-budget " + streamBudget;
+            // `-- -skipToIIS` is the title's own intro-video skip argument (the
+            // native launcher passes it too); the engine hands title args after
+            // `--` to the title's argv.
+            string args = "run \"" + gameExe + "\" --execute --console series-s --stream-budget " + streamBudget + " -- -skipToIIS";
             psi.Arguments = "/d /s /c \"\"bin\\larp.exe\" " + args +
                             " >logs\\play-out.log 2>logs\\play.log\"";
             Process.Start(psi);

@@ -180,14 +180,28 @@ fn rise() -> Option<f32> {
     })
 }
 
-/// Whether the exposure's values are logged (`LARP_EXPOSURE_LOG`: `1` on,
-/// `0`/`off` off; unset, on a host without ray queries).
+/// Whether the exposure's values are logged (`LARP_EXPOSURE_LOG`: `1`/`on`
+/// on; `0`/`off` off; unset, off). Diagnostics are opt-in: the guard pass only
+/// runs when this or `LARP_EXPOSURE_RISE` is set, so a plain play launch does
+/// no per-frame guard work and writes no exposure lines.
 fn logging() -> bool {
     static LOG: OnceLock<bool> = OnceLock::new();
     *LOG.get_or_init(|| match std::env::var("LARP_EXPOSURE_LOG") {
-        Ok(v) if v.trim() == "0" || v.trim().eq_ignore_ascii_case("off") => false,
-        Ok(v) if v.trim() == "1" => true,
-        _ => !larp_shader::emit::host_ray_queries(),
+        Ok(v)
+            if v.trim() == "0"
+                || v.trim().eq_ignore_ascii_case("off")
+                || v.trim().eq_ignore_ascii_case("false") =>
+        {
+            false
+        }
+        Ok(v)
+            if v.trim() == "1"
+                || v.trim().eq_ignore_ascii_case("on")
+                || v.trim().eq_ignore_ascii_case("true") =>
+        {
+            true
+        }
+        _ => false,
     })
 }
 

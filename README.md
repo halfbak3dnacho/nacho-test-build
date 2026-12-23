@@ -6,6 +6,37 @@ and the **build source** (`source/`). It is **not the stable release**. The stab
 [nacho-v1.0.11 release of halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/tag/nacho-v1.0.11);
 its source is the Nacho-RDNA1 repository at tag `nacho-v1.0.11`.
 
+## Test build 2026-12-22-r3 - play build (engine `fb30abe`, launcher v3.1)
+
+**No exposure diagnostics by default, room-sky cut off, intro skip in the launcher.** r3 is the
+recommended test build for normal play. It is engine `fb30abe` (9a411b6 + 417f963 + 54d687f +
+r3 defaults) and Play Nacho Launcher v3.1:
+
+- `LARP_EXPOSURE_LOG` is **off by default**. The PS_CalculateExposure guard pass only runs when
+  `LARP_EXPOSURE_LOG=1` or `LARP_EXPOSURE_RISE=0.02` is set (diagnostics opt-in). A plain launch
+  does no per-frame guard work and writes no exposure lines.
+- `LARP_AMBIENT_ROOM_SKY` is **off by default** (restores the 9a411b6 fill default). Set
+  `LARP_AMBIENT_ROOM_SKY=1` to try the r2 room-mark sky cut.
+- DRED and stall diagnostics stay opt-in (engine defaults: `LARP_D3D12_DRED` off, `LARP_STALL_S`
+  20 s; the launcher sets neither).
+- Launcher v3.1 (96,768 bytes, SHA-256 `234FA6577BDEF20EBC3EE4731D0A2B295C85A643909D0CA625E1C87506D2552C`)
+  passes `-- -skipToIIS` to the title: the intro video is skipped by default. Other defaults
+  unchanged (Series S low-tier profile, frame generation off, stream budget 2500).
+
+Motivation: on RDNA 1 hardware r2 (diagnostics ON by default + room-mark sky cut ON) showed
+shadow texture flicker, pixelated/blown-out shadows, room lighting swings and stutter from the
+constant writes. Feedback wanted: r3 with `logs\play.log` if anything is still off.
+
+- Release assets: `nacho-test-build-2026-12-22-r3.zip` (83,424,595 bytes, SHA-256
+  `FC225D193F3C715DC520E785F065B774DEEBE1C7C29F7ECF62F18C4FE8F851BF`),
+  `nacho-test-build-2026-12-22-r3.sha256.txt`, `nacho-lume-engine-source-fb30abe.zip`
+  (17,534,000 bytes, SHA-256 `4D1411DC08892CF3B0B6F4BCF1AF7DC31FBF362B2015815E2B744B35A376C01C`),
+  `nacho-launcher-v3-source.zip` (84,734 bytes, SHA-256
+  `5ED587C5E3846A695A846D62AC0AC2D61E82FF30E721166EC1091D80D38C6AF9`).
+- Source: `source/engine/` at `fb30abe`, `source/launcher/` (v3.1). Not yet hardware-run;
+  offline: larp-gpu 188 passed / 14 ignored, launcher self-test + contract test pass.
+- Fallback: stable `nacho-v1.0.11` (Nacho-RDNA1) or the 2026-12-21 test build (engine 9a411b6).
+
 > **2026-12-22-r2 build: NOT yet run on hardware by the packager.** It follows the 2026-12-21
 > test build, which was tested on RDNA 1 hardware (RX 5600 XT 6 GB, Ryzen 5 5500, 32 GB RAM):
 > launches, runs in the world and is playable. The 2026-12-22-r2 engine was verified by unit

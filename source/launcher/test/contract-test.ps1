@@ -123,7 +123,7 @@ try {
             $envMap[$line.Substring(4, $eq - 4)] = $line.Substring($eq + 1)
         }
         $expectedGame = Join-Path $game 'game_scarlett_master.exe'
-        $expectedTail = '/d /s /c ""bin\larp.exe" run "' + $expectedGame + '" --execute --console series-s --stream-budget 2500 >logs\play-out.log 2>logs\play.log"'
+        $expectedTail = '/d /s /c ""bin\larp.exe" run "' + $expectedGame + '" --execute --console series-s --stream-budget 2500 -- -skipToIIS >logs\play-out.log 2>logs\play.log"'
         Check ($cmdline.EndsWith($expectedTail)) "command line tail matches legacy contract"
         Check ($cwd -eq $pkg) 'working directory is package root'
         Check ($envMap['LARP_GAME_DIR'] -eq $game) 'LARP_GAME_DIR'

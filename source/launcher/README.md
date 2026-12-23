@@ -1,4 +1,4 @@
-# Play Nacho Launcher v3 source
+# Play Nacho Launcher v3.1 source
 
 Custom WinForms launcher source for the nacho low-tier (RDNA 1) package.
 
@@ -7,7 +7,7 @@ Custom WinForms launcher source for the nacho low-tier (RDNA 1) package.
   (required-file checks, first-run `launcher.ini` defaults, `controls.ini` classic-keyboard
   cleanup, `data`/`cache`/`logs` folders, optional title-id `settings.ini`, desktop
   shortcut, `LARP_*` environment and `user.env` handling, forced frame generation off,
-  `bin\larp.exe` with `console series-s` and stream budget 2500), detects the active GPU
+  `bin\larp.exe` with `console series-s` and stream budget 2500, and passes `-- -skipToIIS` to the title so the intro video is skipped by default - v3.1), detects the active GPU
   for the GPU / TIER row (prefers a discrete PCI adapter over an integrated display
   adapter; falls back to `GPU not detected`) and cycles the launcher theme
   (`nacho-theme.ini`; the selected theme is passed to the engine as the additive
