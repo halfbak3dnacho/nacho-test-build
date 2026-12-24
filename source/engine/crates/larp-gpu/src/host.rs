@@ -1463,6 +1463,7 @@ fn card_clock_watch(clock: &'static CardClock, queue: usize) {
     let Ok(event) = (unsafe { CreateEventW(None, false, false, None) }) else {
         return;
     };
+    CARD_CLOCK_WATCHED[queue].store(true, Ordering::Relaxed);
     let other = crate::queues::other(queue);
     let mut seen = 0;
     loop {
@@ -1569,11 +1570,23 @@ fn presents_ahead_line() {
     (p.presents, p.air, p.call, p.land) = (0, (0, 0), (0, 0), (0, 0, 0));
 }
 
+/// Whether the clock's thread for each host queue watches it
+/// ([`card_clock_watch`]), which is what counts the idle time in
+/// [`CARD_CLOCK_US`]. Until both watch nothing is measured: an idle time of 0
+/// is not a card that was never idle.
+static CARD_CLOCK_WATCHED: [std::sync::atomic::AtomicBool; 2] =
+    [const { std::sync::atomic::AtomicBool::new(false) }; 2];
+
 /// For the frame-rate line: [`CARD_CLOCK_US`] per frame, `ms` being the
-/// frame's time. Returns the card's busy share by this count, in percent.
-fn card_clock_line(frames: f64, ms: f64) -> f64 {
+/// frame's time. Returns the card's busy share by this count, in percent;
+/// `None`, with no line, while the clock's threads do not watch both queues
+/// ([`CARD_CLOCK_WATCHED`]).
+fn card_clock_line(frames: f64, ms: f64) -> Option<f64> {
     let [idle, behind, stood, both, graphics, compute] =
         CARD_CLOCK_US.each_ref().map(|c| c.swap(0, Ordering::Relaxed) as f64 / 1000.0 / frames);
+    if !CARD_CLOCK_WATCHED.iter().all(|w| w.load(Ordering::Relaxed)) {
+        return None;
+    }
     let busy = if ms > 0.0 { (100.0 * (1.0 - idle / ms)).clamp(0.0, 100.0) } else { 0.0 };
     tracing::debug!(
         "the card's clock per frame: nothing of ours queued {idle:.1} ms (the card about {:.0}% busy by this count), \
@@ -1583,7 +1596,7 @@ fn card_clock_line(frames: f64, ms: f64) -> f64 {
          the other queue: the graphics queue {graphics:.1} ms, the compute queue {compute:.1} ms",
         busy
     );
-    busy
+    Some(busy)
 }
 
 /// Of the preparing: title memory copies (microseconds, bytes), since the
@@ -13739,7 +13752,7 @@ impl Meter {
         crate::skinstat::line(frames);
         #[cfg(feature = "diagnostics")]
         crate::nullviews::line(frames);
-        crate::overlay::perf::second(Some(card_clock_line(frames, ms)), copy_mb);
+        crate::overlay::perf::second(card_clock_line(frames, ms), copy_mb);
         crate::hostmem::second();
         crate::heapfeed::line(frames);
         copy_line(frames);

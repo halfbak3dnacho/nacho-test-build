@@ -6,10 +6,10 @@ and the **build source** (`source/`). It is **not the stable release**. The stab
 [nacho-v1.0.11 release of halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/tag/nacho-v1.0.11);
 its source is the Nacho-RDNA1 repository at tag `nacho-v1.0.11`.
 
-## Test build 2026-12-24-r4 - play build (engine `b39549d`, launcher v3.2)
+## Test build 2026-12-24-r4 (build 2, engine `9bd596c`) - play build (engine `9bd596c`, launcher v3.2)
 
 **F10 Sol look (mouse, sliders, Exit tab, reset warnings) + F9 painted performance card.** r4 is
-engine `b39549d` on top of r3 `fb30abe` and Play Nacho Launcher v3.2 (unchanged). r3 defaults
+engine `9bd596c` on top of r3 `fb30abe` and Play Nacho Launcher v3.2 (unchanged). r3 defaults
 stay: `LARP_EXPOSURE_LOG` and `LARP_AMBIENT_ROOM_SKY` off by default. Supersedes r3 for testing the
 F10/F9 work; r3 stays the fallback.
 
@@ -26,10 +26,12 @@ F10/F9 work; r3 stays the fallback.
 - **F9 painted performance card:** F9 cycles off -> small strip -> full card -> off; Sol-coloured
   GDI panels with fps / 1% low / frame time, headline limiter, frame graph, frame generation, VRAM
   use/target/budget, pipelines and copied MB.
-- Engine `bin\larp.exe`: 16,831,488 bytes, SHA-256 `853CD62D59F753FFB1FCAEFC22174674B70916FA81ACFDD24ECF7B363D388187` (commit `b39549d7aa99acb45a2baad6a109d3beebce6d65`).
+- Engine `bin\larp.exe`: 16,831,488 bytes, SHA-256 `6522D4AB41106181D2D203ACF6D65E82443B5C1BE90B07EA6BDD63095901E3E6` (commit `9bd596c7aa99acb45a2baad6a109d3beebce6d65`).
 - 162 official LumeGX 1.0.8 shader-replace files unchanged. No saves in the zip.
 - Not yet hardware-run by the packager: offline only (`cargo build --release --locked -p larp` OK;
   `cargo test -p larp-gpu` 193 passed / 15 ignored; `cargo test -p larp-hle settings` 43 passed).
+
+**r4 build 2 update:** F9 single-toggle path and card-clock readiness gate (free-model review fixes; engine `9bd596c`).
 
 ## Previous test build 2026-12-22-r3 - play build (engine `fb30abe`, launcher v3.1)
 

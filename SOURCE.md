@@ -8,16 +8,18 @@ The stable v1.0.11 build (engine `9a411b6` + Play Nacho Launcher v3) lives in
 [halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1): source in the
 repository (tag `nacho-v1.0.11`), compiled package as the `nacho-low-tier.zip` release asset.
 
-## Current test build: 2026-12-24-r4 (engine `b39549d`, launcher v3.2)
+## Current test build: 2026-12-24-r4 (build 2, engine `9bd596c`) (engine `9bd596c`, launcher v3.2)
 
-- Engine source: `source/engine/` (commit `b39549d7aa99acb45a2baad6a109d3beebce6d65` = r3 `fb30abe` + F10 Sol look port with
+- Engine source: `source/engine/` (commit `9bd596c7aa99acb45a2baad6a109d3beebce6d65` = r3 `fb30abe` + F10 Sol look port with
   mouse/sliders/default-marked choices/Exit tab/reset warnings + F9 painted performance card).
-  Built binary: `bin/larp.exe` 16,831,488 bytes SHA-256 `853CD62D59F753FFB1FCAEFC22174674B70916FA81ACFDD24ECF7B363D388187`.
+  Built binary: `bin/larp.exe` 16,831,488 bytes SHA-256 `6522D4AB41106181D2D203ACF6D65E82443B5C1BE90B07EA6BDD63095901E3E6`.
 - Launcher source: `source/launcher/` (v3.2 unchanged: `-- -skipToIIS` intro skip + low-tier
   profile defaults). Built binary: `Play Nacho Launcher.exe` 97,280 bytes SHA-256 `A28D7945DC8BA26F7A976CD78F4BA1AF2DB36CBDE2B98DC6C2AF9FA6BB50E37C`.
-- Release source snapshots: `nacho-lume-engine-source-b39549d.zip` (17,561,463 bytes, SHA-256 `E859E6D54CF335CC38686E9B332138878BFDA12B2F757E9AD00B753762B38BDA`),
+- Release source snapshots: `nacho-lume-engine-source-9bd596c.zip` (17,561,633 bytes, SHA-256 `25C25D0D3A849CA23B2EF46BE6EF1DFD5D2E8E5EC66C64AFD0787B557545B908`),
   `nacho-launcher-v3-source.zip` (85,119 bytes, SHA-256 `BCADDDDEB91D2E47B4181D7C005795787E92B017005F616B5FCC208FA2AB0311`).
-- Release package: `nacho-test-build-2026-12-24-r4.zip` (84,909,389 bytes, SHA-256 `13A263002F41B3291E34EC35BFFDAF668DED7DDD6D281156DC3EFD0F59C0356D`) + `nacho-test-build-2026-12-24-r4.sha256.txt`.
+- Release package: `nacho-test-build-2026-12-24-r4.zip` (84,908,174 bytes, SHA-256 `5F1A7B3D02F1CA47B5A7E97202C2144A4D254482628703D9A34078DB87C26547`) + `nacho-test-build-2026-12-24-r4.sha256.txt`.
+
+**r4 build 2 update:** F9 single-toggle path and card-clock readiness gate (free-model review fixes; engine `9bd596c`).
 
 ## Previous test build: 2026-12-22-r3 (engine `fb30abe`, launcher v3.2)
 

@@ -1,3 +1,8 @@
+## 2026-12-24-r4 build 2 (engine `9bd596c`) quick checks
+
+1. F9: one press must advance one size only (off -> small strip -> full card -> off).
+2. Card-clock: before the host clock threads are ready the F9 card must show no fake 100% GPU limit.
+
 ## 2026-12-24-r4 (play build, engine `b39549d`, launcher v3.2) quick checks
 
 1. Launch through `Play Nacho Launcher.exe` (v3.2): intro skip + low-tier profile unchanged.
