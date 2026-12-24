@@ -363,6 +363,13 @@ fn end() {
     unsafe { TerminateProcess(GetCurrentProcess(), 0) };
 }
 
+/// Ends the game from the layer's own menu: the title is suspended as a window
+/// close suspends it (its suspend routines run, so it can save first), then
+/// the process ends. Returns at once; later calls do nothing.
+pub fn exit_game() {
+    end_title("menu exit", Box::new(|| {}));
+}
+
 pub(crate) fn module() -> HleModule {
     HleModule {
         name: "lifecycle",

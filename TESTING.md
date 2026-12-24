@@ -1,3 +1,16 @@
+## 2026-12-24-r4 (play build, engine `b39549d`, launcher v3.2) quick checks
+
+1. Launch through `Play Nacho Launcher.exe` (v3.2): intro skip + low-tier profile unchanged.
+2. F10: new Sol look; mouse hover/clicks, drag a slider (upscaler sharpening, exposure, gamma,
+   motion blur limit/scale, sensitivity); click a tab; click a switch/command.
+3. Defaults: `Motion blur` shows the on/off switch at default with no `title (on)` duplicate;
+   `Sync interval` lists 1, 2 (default), 3, 4 once; picking the default value stores default again.
+4. Exit tab (last): `Exit game` row; Enter or click - game suspends (autosave) and closes.
+5. Warnings: highlight `Sync interval` (or another frame-reset row) - pink warning in the help pane.
+6. F9: cycle off -> small strip -> full card -> off; check fps, 1% low, limiter headline, graph,
+   VRAM rows; F9 again hides. Report any visual glitch with a screenshot and `logs\play.log`.
+7. r3 checks still apply: no `exposure:` lines on a plain launch; report dark spots / shadow flicker.
+
 ## 2026-12-22-r3 (play build, launcher v3.2) quick checks
 
 0. Launcher v3.2 applies the low-tier profile: texture detail full, draw scale 50% (LARP_DRAW_SCALE), traffic/crowd density 65%, `lod_scale=0.25`, `tex_lod_scale_*=0.5`, `grass_lod=0.5`. Override in `user.env` to compare.

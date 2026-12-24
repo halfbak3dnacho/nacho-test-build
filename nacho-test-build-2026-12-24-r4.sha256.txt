@@ -1,0 +1,13 @@
+nacho public test build 2026-12-24-r4 (play build: F10 Sol look - mouse, sliders, default-marked choices, Exit tab, reset warnings; F9 painted performance card; launcher v3.2 unchanged)
+Zip: nacho-test-build-2026-12-24-r4.zip
+Zip bytes: 84909389
+Zip SHA-256: 13A263002F41B3291E34EC35BFFDAF668DED7DDD6D281156DC3EFD0F59C0356D
+Entries: 189 (files + empty dirs), forward-slash paths, root nacho-public-test-20261224-r4/
+Engine: bin/larp.exe 16,831,488 bytes SHA-256 853CD62D59F753FFB1FCAEFC22174674B70916FA81ACFDD24ECF7B363D388187
+Launcher: Play Nacho Launcher.exe 97,280 bytes SHA-256 A28D7945DC8BA26F7A976CD78F4BA1AF2DB36CBDE2B98DC6C2AF9FA6BB50E37C (v3.2 unchanged: `-- -skipToIIS` intro skip; low-tier profile defaults)
+Engine source: b39549d7aa99acb45a2baad6a109d3beebce6d65 (b39549d) on top of r3 fb30abe (F10 Sol look port + F9 painted performance card).
+r3 defaults unchanged: LARP_EXPOSURE_LOG / LARP_AMBIENT_ROOM_SKY OFF (opt-in).
+Supersedes: 2026-12-22-r3 for F10/F9 testing (r3 remains the fallback if the new panels misbehave; engine-only rollback = r3 bin/larp.exe).
+Shaders: 162 official LumeGX 1.0.8 shader-replace files unchanged.
+Source (GPL-3.0-or-later): engine snapshot nacho-lume-engine-source-b39549d.zip (git b39549d7aa99acb45a2baad6a109d3beebce6d65) + nacho-launcher-v3-source.zip (v3.2 source, unchanged from r3).
+Status: NOT yet hardware-run; offline only: cargo build --release --locked -p larp OK; larp-gpu 193 passed / 15 ignored; larp-hle settings 43 passed; no saves in zip.

@@ -1,8 +1,11 @@
-//! The settings menu's new look, as Darner's F1 menu draws it: the whole
-//! picture in a plum gradient, the tabs along the top, the rows of the tab
-//! on the left and what the row picked does on the right. The rows, their
-//! values and what changing them does are the menu's (`super::menu`); this
-//! file says which tab and section a row is in and how it all looks.
+//! The settings menu's new look, after VODKA's in-game settings panel: the
+//! whole picture in the Nacho Sol colours (charred night, warm cream, queso
+//! gold, salsa red), the tabs along the top, the rows of the tab on the
+//! left and what the row picked does on the right. The rows, their values
+//! and what changing them does are the menu's (`super::menu`); this file
+//! says which tab and section a row is in, which rows are sliders, and how
+//! it all looks. Sliders and tabs take the mouse (click, drag), the pad and
+//! the keyboard.
 //!
 //! Painted on the processor with GDI (Bahnschrift and Verdana) into a
 //! picture the size of the output only when something changes, and blended
@@ -14,7 +17,7 @@
 
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use larp_game::settings::{Page, When};
 
@@ -29,6 +32,8 @@ pub(super) struct Place {
     tab: usize,
     /// Per tab: the row picked (an index into the tab's rows).
     row: Vec<usize>,
+    /// Per tab, the list's vertical offset in the 1920 × 1080 reference layout.
+    scroll: Vec<f32>,
     /// Asking whether to reset the tab's options to their defaults.
     ask_reset: bool,
     /// Choosing a value of the row from its list (Enter opened it): the
@@ -36,6 +41,29 @@ pub(super) struct Place {
     pub(super) choosing: Option<usize>,
     /// The last input came from a pad: its buttons are shown at the foot.
     pub(super) pad: bool,
+    /// What the mouse pointer is over, from the last paint's layout.
+    pub(super) hover: Option<Hover>,
+    /// The slider the mouse holds down, if any.
+    pub(super) drag: Option<Drag>,
+    /// The mouse's left button as last read (rising edges are clicks).
+    pub(super) button_down: bool,
+}
+
+/// Where the mouse pointer is, in the 1920 x 1080 reference.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Hover {
+    Tab(usize),
+    Row(Item),
+    Slider(Item),
+    Option(usize),
+}
+
+/// A slider the mouse holds down: its row and its track in the reference.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Drag {
+    item: Item,
+    x0: f32,
+    x1: f32,
 }
 
 /// A row of a tab: an option (an index into the state's) or the menu's style.
@@ -51,9 +79,13 @@ pub(super) enum Item {
     Heap,
     /// One of `super::extra::STARTS`.
     Start(usize),
+    /// Writes every F10 setting to a shareable `.ini` (`super::share`).
+    Export,
+    /// Reads such a file, chosen in a dialog, and applies it.
+    Import,
     /// Starts the game again (two presses).
     Restart,
-    /// Keyboard driving (takes effect after a restart).
+    /// Keyboard driving.
     KeyboardDriving,
     /// The controls' profile (Classic PC, Modern PC, custom).
     Profile,
@@ -61,10 +93,9 @@ pub(super) enum Item {
     Bind(usize),
     /// Every action's key back to the profile's.
     ResetBinds,
-    /// Every F10 setting written to one `.ini` to share (`super::share`).
-    Export,
-    /// An exported `.ini` chosen in Windows' dialog and applied.
-    Import,
+    /// Closes the game as a window close does: the title is suspended (and
+    /// saves) first.
+    Exit,
 }
 
 struct Section {
@@ -78,16 +109,16 @@ struct Tab {
 }
 
 /// The tested options' places: tab, then its sections and their keys. A
-/// key that is not an option is passed over; `*style` is the menu's style.
+/// key that is not an option is passed over; `*style` is the menu's style,
+/// `+` names a start option (`super::extra`), `*` the menu's own rows.
 const LAYOUT: &[(&str, &[(&str, &[&str])])] = &[
     (
         "look.tab.display",
         &[
-            ("look.section.output", &["*console", "borderless", "resolution", "frame_rate", "sync_interval"]),
+            ("look.section.output", &["*console", "borderless", "resolution", "frame_rate", "sync_interval", "+stretch"]),
             ("look.section.image", &["gamma", "exposure"]),
             ("look.section.language", &["language"]),
-            ("look.section.output", &["+stretch"]),
-            ("look.section.menu", &["*style", "*see", "*text", "*restart", "*export", "*import"]),
+            ("look.section.menu", &["*style", "*see", "*text", "*export", "*import", "*restart"]),
         ],
     ),
     (
@@ -100,14 +131,8 @@ const LAYOUT: &[(&str, &[(&str, &[&str])])] = &[
             ("look.section.pad", &["+controls", "+prompts", "+ds_triggers"]),
         ],
     ),
-    (
-        "look.tab.hud",
-        &[("look.section.indicators", &["+perf_overlay", "+advisor"])],
-    ),
-    (
-        "look.tab.memory",
-        &[("look.section.memory", &["+stream_budget", "+card_budget", "*heap"])],
-    ),
+    ("look.tab.hud", &[("look.section.indicators", &["+perf_overlay", "+advisor"])]),
+    ("look.tab.memory", &[("look.section.memory", &["+stream_budget", "+card_budget", "*heap"])]),
     (
         "look.tab.upscaling",
         &[
@@ -124,13 +149,11 @@ const LAYOUT: &[(&str, &[(&str, &[&str])])] = &[
             ("look.section.blur", &["motion_blur", "motion_blur_limit", "motion_blur_scale"]),
         ],
     ),
-    (
-        "look.tab.performance",
-        &[("look.section.world_draws", &["draw_scale", "crowd_density", "traffic_density"])],
-    ),
+    ("look.tab.performance", &[("look.section.world_draws", &["draw_scale", "crowd_density", "traffic_density"])]),
 ];
 
-/// The untested options' tabs, by their keys.
+/// The advanced tab's sections, by the untested options' keys: the section
+/// title (a message key) of each.
 const UNTESTED_TABS: [&str; 4] = ["look.tab.quality", "look.tab.shadows", "look.tab.textures", "look.tab.water"];
 
 fn untested_tab(key: &str) -> usize {
@@ -224,14 +247,21 @@ fn tabs(s: &State) -> Vec<Tab> {
         .map(Item::Opt)
         .collect();
     tabs[0].sections.push(Section { title: "look.section.other", items: other });
+    // Untested options: the Advanced tab, in a section for each area.
     let mut untested: Vec<Vec<Item>> = vec![Vec::new(); UNTESTED_TABS.len()];
     for (o, opt) in s.opts.iter().enumerate() {
         if opt.def.page == Page::Untested {
             untested[untested_tab(opt.def.key)].push(Item::Opt(o));
         }
     }
-    for (name, items) in UNTESTED_TABS.iter().zip(untested) {
-        tabs.push(Tab { name, sections: vec![Section { title: "look.section.untested", items }] });
+    let advanced: Vec<Section> = UNTESTED_TABS
+        .iter()
+        .zip(untested)
+        .filter(|(_, items)| !items.is_empty())
+        .map(|(name, items)| Section { title: name, items })
+        .collect();
+    if !advanced.is_empty() {
+        tabs.push(Tab { name: "look.tab.advanced", sections: advanced });
     }
     // Every action of the keyboard, each a row.
     for tab in &mut tabs {
@@ -248,6 +278,11 @@ fn tabs(s: &State) -> Vec<Tab> {
         t.sections.retain(|s| !s.items.is_empty());
     }
     tabs.retain(|t| !t.sections.is_empty());
+    // The Exit tab is last: a page of its own, with one row that ends the game.
+    tabs.push(Tab {
+        name: "look.tab.exit",
+        sections: vec![Section { title: "", items: vec![Item::Exit] }],
+    });
     tabs
 }
 
@@ -259,12 +294,13 @@ fn t(key: &str) -> &str {
     larp_core::i18n::text(key)
 }
 
-/// The new look's share of a press: `act`, the actions pressed or repeating.
 /// How many values a row has and the index of the one it has, in the order
 /// the help lists them; none for a row whose value is not chosen here.
 fn values_of(s: &State, item: &Item) -> Option<(usize, usize)> {
     match *item {
-        Item::Opt(o) if s.opts[o].env.is_none() => Some((s.opts[o].def.choices.len() + 1, menu::index(s.opts[o].wanted))),
+        Item::Opt(o) if s.opts[o].env.is_none() => {
+            Some((s.opts[o].pick_count(), s.opts[o].pick_index(s.opts[o].wanted)))
+        }
         Item::Style => Some((2, usize::from(menu::classic(s)))),
         Item::Text => Some((TEXTS.len(), TEXTS.iter().position(|t| t.0 == text_size(s).0).unwrap_or(0))),
         Item::Heap => {
@@ -284,8 +320,9 @@ fn values_of(s: &State, item: &Item) -> Option<(usize, usize)> {
 fn set_to(s: &mut State, item: Item, to: usize) {
     match item {
         Item::Opt(o) => {
-            if menu::index(s.opts[o].wanted) != to {
-                menu::change(s, o, menu::pick(to));
+            let to = s.opts[o].pick_at(to);
+            if s.opts[o].wanted != to {
+                menu::change(s, o, to);
             }
         }
         Item::Style => {
@@ -306,7 +343,11 @@ fn set_to(s: &mut State, item: Item, to: usize) {
                 super::extra::set(s, i, to);
             }
         }
-        Item::See => menu::set_see(s, menu::SEES[to]),
+        Item::See => {
+            if let Some(&to) = menu::SEES.get(to) {
+                menu::set_see(s, to);
+            }
+        }
         Item::Console => {
             if (to == 1) != menu::series_s(s) {
                 menu::switch_console(s);
@@ -314,7 +355,7 @@ fn set_to(s: &mut State, item: Item, to: usize) {
         }
         Item::KeyboardDriving => menu::set_keyboard_driving(s, to != 0),
         Item::Profile => set_profile(s, mouse::Profile::ALL[to.min(mouse::Profile::ALL.len() - 1)]),
-        Item::Restart | Item::Bind(_) | Item::ResetBinds | Item::Export | Item::Import => {}
+        Item::Restart | Item::Exit | Item::Bind(_) | Item::ResetBinds | Item::Export | Item::Import => {}
     }
 }
 
@@ -399,7 +440,9 @@ pub(super) fn act_on(s: &mut State, act: u32) {
     } else if act & RESET_ALL != 0 {
         s.menu.look.ask_reset = true;
     } else if act & CONFIRM != 0
-        && let Some((n, now)) = list.get(at).and_then(|i| values_of(s, i))
+        && let Some(&item) = list.get(at)
+        && !item_is_slider(s, item)
+        && let Some((n, now)) = values_of(s, &item)
         && n > 2
     {
         s.menu.look.choosing = Some(now);
@@ -423,6 +466,30 @@ pub(super) fn act_on(s: &mut State, act: u32) {
                     } else if !super::extra::restart() {
                         s.menu.note = Some(t("look.restart.failed").to_owned());
                     }
+                }
+            }
+            Some(Item::Exit) => {
+                if act & CONFIRM != 0 {
+                    crate::modules::lifecycle::exit_game();
+                }
+            }
+            Some(Item::Profile) => {
+                let all = mouse::Profile::ALL;
+                let now = all.iter().position(|&p| p == mouse::profile()).unwrap_or(0);
+                let to = if act & RESET != 0 { 0 } else if back { (now + all.len() - 1) % all.len() } else { (now + 1) % all.len() };
+                set_profile(s, all[to]);
+            }
+            Some(&Item::Bind(i)) => {
+                if act & CONFIRM != 0 {
+                    menu::start_rebind(s, i);
+                }
+            }
+            Some(Item::ResetBinds) => {
+                if act & CONFIRM != 0 {
+                    s.menu.note = Some(match mouse::reset_defaults() {
+                        Ok(_) => t("controls.bind.reset.done").to_owned(),
+                        Err(e) => larp_core::i18n::format("controls.bind.unsaved", &[&t("controls.bind.reset.label"), &e]),
+                    });
                 }
             }
             Some(Item::Style) => {
@@ -453,6 +520,21 @@ pub(super) fn act_on(s: &mut State, act: u32) {
             Some(&Item::Start(i)) if super::extra::fixed(i) => {
                 s.menu.note = Some(t("look.start.fixed").to_owned());
             }
+            Some(&Item::Start(i)) if slider_start(&super::extra::STARTS[i].key) => {
+                // A slider steps along its values in number order, and resets to its default.
+                let order = start_order(&super::extra::STARTS[i]);
+                let now = super::extra::current(s, i);
+                let to = if act & RESET != 0 {
+                    super::extra::default_index(i)
+                } else {
+                    // A slider stops at its ends; it does not wrap round.
+                    let at = order.iter().position(|&raw| raw == now).unwrap_or(0);
+                    order[if back { at.saturating_sub(1) } else { (at + 1).min(order.len() - 1) }]
+                };
+                if to != now {
+                    super::extra::set(s, i, to);
+                }
+            }
             Some(&Item::Start(i)) => {
                 let n = super::extra::STARTS[i].values.len();
                 let now = super::extra::current(s, i);
@@ -465,7 +547,7 @@ pub(super) fn act_on(s: &mut State, act: u32) {
                 let to = if act & RESET != 0 {
                     menu::SEE_DEFAULT
                 } else {
-                    menu::SEES[if back { (now + count - 1) % count } else { (now + 1) % count }]
+                    menu::SEES[if back { now.saturating_sub(1) } else { (now + 1).min(count - 1) }]
                 };
                 menu::set_see(s, to);
             }
@@ -484,33 +566,25 @@ pub(super) fn act_on(s: &mut State, act: u32) {
                     menu::set_keyboard_driving(s, to != 0);
                 }
             }
-            Some(Item::Profile) => {
-                let all = mouse::Profile::ALL;
-                let now = all.iter().position(|&p| p == mouse::profile()).unwrap_or(0);
-                let to = if act & RESET != 0 { 0 } else if back { (now + all.len() - 1) % all.len() } else { (now + 1) % all.len() };
-                set_profile(s, all[to]);
-            }
-            Some(&Item::Bind(i)) => {
-                if act & CONFIRM != 0 {
-                    menu::start_rebind(s, i);
-                }
-            }
-            Some(Item::ResetBinds) => {
-                if act & CONFIRM != 0 {
-                    s.menu.note = Some(match mouse::reset_defaults() {
-                        Ok(_) => t("controls.bind.reset.done").to_owned(),
-                        Err(e) => larp_core::i18n::format("controls.bind.unsaved", &[&t("controls.bind.reset.label"), &e]),
-                    });
-                }
-            }
             Some(&Item::Opt(o)) => match s.opts[o].def.env.filter(|_| s.opts[o].env.is_some()) {
                 Some(var) => s.menu.note = Some(larp_core::i18n::format("menu.note.fixed_by_env", &[&var])),
                 None if act & RESET != 0 => menu::change(s, o, None),
+                None if slider_opt(&s.opts[o]) => {
+                    let count = s.opts[o].pick_count();
+                    let now = s.opts[o].pick_index(s.opts[o].wanted);
+                    // A slider stops at its ends; it does not wrap round.
+                    let next = if back { now.saturating_sub(1) } else { (now + 1).min(count - 1) };
+                    let to = s.opts[o].pick_at(next);
+                    if s.opts[o].wanted != to {
+                        menu::change(s, o, to);
+                    }
+                }
                 None => {
-                    let count = s.opts[o].def.choices.len() + 1;
-                    let now = menu::index(s.opts[o].wanted);
+                    let count = s.opts[o].pick_count();
+                    let now = s.opts[o].pick_index(s.opts[o].wanted);
                     let next = if back { (now + count - 1) % count } else { (now + 1) % count };
-                    menu::change(s, o, menu::pick(next));
+                    let to = s.opts[o].pick_at(next);
+                    menu::change(s, o, to);
                 }
             },
             None => {}
@@ -527,6 +601,176 @@ enum Control {
     Switch(bool),
     /// One of a list: the value, its place ("2 / 5") and both arrows.
     Choice,
+    /// A numeric choice as a slider: the knob's place on the track, 0 to 1.
+    Slider { fraction: f32 },
+}
+
+/// The slider track and value, in the 1920 x 1080 reference: the track from
+/// [`SLIDER_X0`] to [`SLIDER_X1`], the value right-aligned at [`SLIDER_VALUE_RIGHT`].
+const SLIDER_X0: f32 = 560.0;
+const SLIDER_X1: f32 = 735.0;
+const SLIDER_VALUE_RIGHT: f32 = 958.0;
+
+/// Picture options whose choices are a scale a slider shows, whatever their count.
+const SLIDER_OPTIONS: [&str; 5] = [
+    "upscaler_sharpening",
+    "exposure",
+    "gamma",
+    "motion_blur_limit",
+    "motion_blur_scale",
+];
+
+/// Whether an option's choices are a number line a slider shows: a listed
+/// slider, or an untested numeric field with at least five strictly rising,
+/// plainly numeric choices (no "default" stop).
+fn slider_opt(opt: &super::Opt) -> bool {
+    if SLIDER_OPTIONS.contains(&opt.def.key) {
+        return opt.def.choices.len() >= 2;
+    }
+    let numeric = |c: &larp_game::settings::Choice| c.text != "default" && c.text.trim_end_matches('%').parse::<f64>().is_ok();
+    opt.def.page == Page::Untested
+        && opt.def.choices.len() >= 5
+        && opt.def.choices.iter().all(numeric)
+        && opt.def.choices.windows(2).all(|w| w[1].value > w[0].value)
+}
+
+/// Where the default of a layer option sits among its choices: the choice
+/// nearest the layer's own default; for a title field, the title's own
+/// value once read; the middle of the list when neither is known.
+fn nearest_default_choice(opt: &super::Opt) -> usize {
+    let layer = match opt.def.key {
+        "upscaler_sharpening" => Some(0.0),
+        "hud_scale" => Some(1.0),
+        "exposure" => Some(0.0),
+        "hdr_paper_white" => Some(150.0),
+        "hdr_peak_nits" => Some(1000.0),
+        "gamma" => Some(15.0),
+        _ => None,
+    };
+    let want = layer.or(opt.title);
+    let choices = opt.def.choices;
+    match want {
+        Some(v) => choices
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| (a.value - v).abs().total_cmp(&(b.value - v).abs()))
+            .map_or(0, |(i, _)| i),
+        None => choices.len() / 2,
+    }
+}
+
+/// The knob's place (0 to 1) on a slider option's value range.
+fn opt_fraction(opt: &super::Opt) -> f32 {
+    let choices = opt.def.choices;
+    let (Some(first), Some(last)) = (choices.first(), choices.last()) else {
+        return 0.0;
+    };
+    let span = last.value - first.value;
+    if span.abs() < f64::EPSILON {
+        return 0.0;
+    }
+    let index = opt.wanted.or_else(|| opt.default_choice()).unwrap_or_else(|| nearest_default_choice(opt)).min(choices.len() - 1);
+    (((choices[index].value - first.value) / span) as f32).clamp(0.0, 1.0)
+}
+
+/// The choice of a slider option nearest its `fraction` (0 to 1).
+fn opt_choice_at(opt: &super::Opt, fraction: f32) -> usize {
+    let choices = opt.def.choices;
+    let (Some(first), Some(last)) = (choices.first(), choices.last()) else {
+        return 0;
+    };
+    let want = first.value + (last.value - first.value) * f64::from(fraction.clamp(0.0, 1.0));
+    choices
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| (a.value - want).abs().total_cmp(&(b.value - want).abs()))
+        .map_or(0, |(i, _)| i)
+}
+
+/// Host start options shown as sliders: their values are numbers along a scale.
+const SLIDER_STARTS: [&str; 1] = ["sensitivity"];
+
+fn slider_start(key: &str) -> bool {
+    SLIDER_STARTS.contains(&key)
+}
+
+/// A start option's value indices, smallest number first.
+fn start_order(o: &super::extra::Start) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..o.values.len()).collect();
+    let number = |i: usize| o.values[i].0.parse::<f64>().unwrap_or(f64::INFINITY);
+    order.sort_by(|&a, &b| number(a).total_cmp(&number(b)));
+    order
+}
+
+/// A start option's place (0 to 1) on its slider for the value index `raw`.
+fn start_fraction(order: &[usize], raw: usize) -> f32 {
+    match order.iter().position(|&i| i == raw) {
+        Some(at) if order.len() > 1 => at as f32 / (order.len() - 1) as f32,
+        _ => 0.0,
+    }
+}
+
+/// A start option's value index nearest `fraction` on its slider.
+fn start_at(order: &[usize], fraction: f32) -> usize {
+    let at = (fraction.clamp(0.0, 1.0) * (order.len().saturating_sub(1)) as f32).round() as usize;
+    order.get(at).copied().unwrap_or(0)
+}
+
+/// Whether a row is shown as a slider.
+fn item_is_slider(s: &State, item: Item) -> bool {
+    match item {
+        Item::Opt(o) => s.opts[o].env.is_none() && slider_opt(&s.opts[o]),
+        Item::Start(i) => !super::extra::fixed(i) && slider_start(&super::extra::STARTS[i].key),
+        Item::See => true,
+        _ => false,
+    }
+}
+
+/// Sets a slider row to the value nearest `fraction` (0 to 1) along its
+/// track. True when the value changed.
+fn set_slider(s: &mut State, item: Item, fraction: f32) -> bool {
+    match item {
+        Item::Opt(o) => {
+            if s.opts[o].env.is_some() || !slider_opt(&s.opts[o]) {
+                return false;
+            }
+            let choice = opt_choice_at(&s.opts[o], fraction);
+            let to = s.opts[o].choice_pick(choice);
+            if s.opts[o].wanted != to {
+                menu::change(s, o, to);
+                true
+            } else {
+                false
+            }
+        }
+        Item::Start(i) => {
+            if super::extra::fixed(i) || !slider_start(&super::extra::STARTS[i].key) {
+                return false;
+            }
+            let order = start_order(&super::extra::STARTS[i]);
+            let to = start_at(&order, fraction);
+            if super::extra::current(s, i) != to {
+                super::extra::set(s, i, to);
+                true
+            } else {
+                false
+            }
+        }
+        Item::See => {
+            let n = menu::SEES.len();
+            let at = (fraction.clamp(0.0, 1.0) * (n.saturating_sub(1)) as f32).round() as usize;
+            let Some(&to) = menu::SEES.get(at.min(n.saturating_sub(1))) else {
+                return false;
+            };
+            if menu::see(s) != to {
+                menu::set_see(s, to);
+                true
+            } else {
+                false
+            }
+        }
+        _ => false,
+    }
 }
 
 /// A line of the list as it is laid out.
@@ -534,6 +778,40 @@ enum Control {
 enum Line {
     Heading(String),
     Row { label: String, value: String, values: Vec<String>, control: Control, dim: bool, pending: bool },
+}
+
+const LIST_TOP: f32 = 171.0;
+const LIST_BOTTOM: f32 = 850.0;
+
+#[derive(Clone)]
+struct ListLayout {
+    bounds: Vec<(f32, f32)>,
+    scroll: f32,
+}
+
+impl ListLayout {
+    fn new(lines: &[Line], picked: usize, previous: f32) -> Self {
+        let mut y = LIST_TOP;
+        let mut bounds = Vec::with_capacity(lines.len());
+        for (i, line) in lines.iter().enumerate() {
+            if i > 0 && matches!(line, Line::Heading(_)) {
+                y += 30.0;
+            }
+            bounds.push((y, y + 68.0));
+            y += 68.0;
+        }
+        let mut scroll = previous.clamp(0.0, (y - LIST_BOTTOM).max(0.0));
+        if let Some(&(start, end)) = bounds.get(picked) {
+            // Keep a section heading with its first row when scrolling back up.
+            let start = if picked > 0 && matches!(lines[picked - 1], Line::Heading(_)) {
+                bounds[picked - 1].0
+            } else {
+                start
+            };
+            scroll = scroll.clamp(end - LIST_BOTTOM, start - LIST_TOP);
+        }
+        Self { bounds, scroll }
+    }
 }
 
 /// What the picture shows, read from the state under its lock, so that the
@@ -545,6 +823,11 @@ struct View {
     tabs: Vec<String>,
     tab: usize,
     lines: Vec<Line>,
+    /// The row each line of the list belongs to (`None` for a heading).
+    items: Vec<Option<Item>>,
+    /// What the mouse pointer is over, for its highlight.
+    hover: Option<Hover>,
+    layout: ListLayout,
     picked: usize,
     help_title: String,
     help_text: String,
@@ -606,7 +889,7 @@ fn console_name(series_s: bool) -> &'static str {
     if series_s { "Xbox Series S" } else { "Xbox Series X" }
 }
 
-fn view(s: &State) -> View {
+fn view(s: &mut State) -> View {
     let chinese = larp_core::i18n::language().starts_with("zh");
     let tabs = tabs(s);
     let tab = s.menu.look.tab.min(tabs.len() - 1);
@@ -615,21 +898,42 @@ fn view(s: &State) -> View {
     let style_words = [t("look.menu_style.new").to_owned(), t("look.menu_style.classic").to_owned()];
     let console_words = [console_name(false).to_owned(), console_name(true).to_owned()];
     let mut lines = Vec::new();
+    let mut items: Vec<Option<Item>> = Vec::new();
     let mut picked = 0;
     let mut n = 0;
     let mut pending_any = false;
     for section in &tabs[tab].sections {
-        lines.push(Line::Heading(upper(t(section.title), chinese)));
+        if !section.title.is_empty() {
+            lines.push(Line::Heading(upper(t(section.title), chinese)));
+            items.push(None);
+        }
         for item in &section.items {
             if n == at {
                 picked = lines.len();
             }
             n += 1;
+            items.push(Some(*item));
             lines.push(match *item {
                 Item::Style => Line::Row {
                     label: t("look.menu_style.label").to_owned(),
                     value: style_words[usize::from(menu::classic(s))].clone(),
                     values: style_words.to_vec(),
+                    control: Control::Choice,
+                    dim: false,
+                    pending: false,
+                },
+                Item::Export => Line::Row {
+                    label: t("look.share.export.label").to_owned(),
+                    value: t("look.share.export.value").to_owned(),
+                    values: vec![t("look.share.export.value").to_owned()],
+                    control: Control::Choice,
+                    dim: false,
+                    pending: false,
+                },
+                Item::Import => Line::Row {
+                    label: t("look.share.import.label").to_owned(),
+                    value: t("look.share.import.value").to_owned(),
+                    values: vec![t("look.share.import.value").to_owned()],
                     control: Control::Choice,
                     dim: false,
                     pending: false,
@@ -672,33 +976,24 @@ fn view(s: &State) -> View {
                     dim: false,
                     pending: false,
                 },
-                Item::Export => Line::Row {
-                    label: t("look.share.export.label").to_owned(),
-                    value: t("look.share.export.value").to_owned(),
-                    values: vec![t("look.share.export.value").to_owned()],
+                Item::Exit => Line::Row {
+                    label: t("look.exit.label").to_owned(),
+                    value: t("look.exit.value").to_owned(),
+                    values: vec![t("look.exit.value").to_owned()],
                     control: Control::Choice,
                     dim: false,
                     pending: false,
                 },
-                Item::Import => Line::Row {
-                    label: t("look.share.import.label").to_owned(),
-                    value: t("look.share.import.value").to_owned(),
-                    values: vec![t("look.share.import.value").to_owned()],
-                    control: Control::Choice,
-                    dim: false,
-                    pending: super::share::picking(),
-                },
                 Item::KeyboardDriving => {
                     let on = mouse::keyboard_driving_wanted();
-                    let pending = on != crate::vehicle::keyboard_driving();
-                    pending_any |= pending;
+                    // (Never pending a restart: it applies at once, or this build does not have it.)
                     Line::Row {
                         label: t("controls.keyboard_driving.label").to_owned(),
                         value: t(if on { "menu.choice.on" } else { "menu.choice.off" }).to_owned(),
                         values: vec![t("menu.choice.off").to_owned(), t("menu.choice.on").to_owned()],
                         control: Control::Switch(on),
                         dim: false,
-                        pending,
+                        pending: false,
                     }
                 }
                 Item::Text => Line::Row {
@@ -729,23 +1024,33 @@ fn view(s: &State) -> View {
                     let fixed = super::extra::fixed(i);
                     let values: Vec<String> = o.values.iter().map(|v| super::extra::name(v.1).to_owned()).collect();
                     let off_on = o.values.len() == 2 && o.values.iter().all(|v| v.1.starts_with("menu.choice.o"));
+                    let control = if off_on {
+                        Control::Switch(o.values[at].0 == "1")
+                    } else if !fixed && slider_start(o.key) {
+                        Control::Slider { fraction: start_fraction(&start_order(o), at) }
+                    } else {
+                        Control::Choice
+                    };
                     Line::Row {
                         label: t(&format!("look.start.{}.label", o.key)).to_owned(),
                         value: values[at].clone(),
-                        control: if off_on { Control::Switch(o.values[at].0 == "1") } else { Control::Choice },
+                        control,
                         values,
                         dim: fixed,
                         pending: false,
                     }
                 }
-                Item::See => Line::Row {
-                    label: t("look.see.label").to_owned(),
-                    value: format!("{} %", menu::see(s)),
-                    values: menu::SEES.iter().map(|v| format!("{v} %")).collect(),
-                    control: Control::Choice,
-                    dim: false,
-                    pending: false,
-                },
+                Item::See => {
+                    let now = menu::SEES.iter().position(|&v| v == menu::see(s)).unwrap_or(2);
+                    Line::Row {
+                        label: t("look.see.label").to_owned(),
+                        value: format!("{} %", menu::see(s)),
+                        values: menu::SEES.iter().map(|v| format!("{v} %")).collect(),
+                        control: Control::Slider { fraction: now as f32 / (menu::SEES.len() - 1) as f32 },
+                        dim: false,
+                        pending: false,
+                    }
+                }
                 Item::Console => {
                     let chosen = menu::series_s(s);
                     let running = crate::console::current() == crate::console::Console::SeriesS;
@@ -773,18 +1078,45 @@ fn view(s: &State) -> View {
                             pending: false,
                         },
                         None => {
-                            let values: Vec<String> = std::iter::once(opt.display_text(None))
-                                .chain((0..opt.def.choices.len()).map(|i| opt.display_text(Some(i))))
-                                .collect();
                             let texts: Vec<&str> = opt.def.choices.iter().map(|c| c.text).collect();
-                            let control = match opt.wanted {
-                                Some(i) if texts == ["off", "on"] => Control::Switch(i == 1),
-                                _ => Control::Choice,
+                            let sized = |i: usize| with_size(s, opt, Some(i), opt.display_text(Some(i)));
+                            let (values, control, value) = match opt.default_choice() {
+                                Some(d) => {
+                                    // The default is one of the choices: list the choices
+                                    // alone, the default one marked, and show its control
+                                    // (a switch or a slider) whatever the file holds.
+                                    let cur = opt.wanted.unwrap_or(d);
+                                    let control = if texts == ["off", "on"] {
+                                        Control::Switch(cur == 1)
+                                    } else if slider_opt(opt) {
+                                        Control::Slider { fraction: opt_fraction(opt) }
+                                    } else {
+                                        Control::Choice
+                                    };
+                                    let values: Vec<String> = (0..opt.def.choices.len()).map(&sized).collect();
+                                    let value = values[cur].clone();
+                                    (values, control, value)
+                                }
+                                None => {
+                                    let values: Vec<String> = std::iter::once(opt.display_text(None))
+                                        .chain((0..opt.def.choices.len()).map(|i| opt.display_text(Some(i))))
+                                        .collect();
+                                    let control = match opt.wanted {
+                                        Some(i) if texts == ["off", "on"] => Control::Switch(i == 1),
+                                        _ if slider_opt(opt) => Control::Slider { fraction: opt_fraction(opt) },
+                                        _ => Control::Choice,
+                                    };
+                                    let values: Vec<String> = values
+                                        .into_iter()
+                                        .enumerate()
+                                        .map(|(j, v)| with_size(s, opt, j.checked_sub(1), v))
+                                        .collect();
+                                    let value = with_size(s, opt, opt.wanted, opt.display_text(opt.wanted));
+                                    (values, control, value)
+                                }
                             };
                             let pending = opt.wanted != opt.running && matches!(opt.when(s.live), When::Start(_));
                             pending_any |= pending;
-                            let values: Vec<String> = values.into_iter().enumerate().map(|(j, v)| with_size(s, opt, j.checked_sub(1), v)).collect();
-                            let value = with_size(s, opt, opt.wanted, opt.display_text(opt.wanted));
                             Line::Row { label, value, values, control, dim: unused(s, opt), pending }
                         }
                     }
@@ -799,21 +1131,27 @@ fn view(s: &State) -> View {
             vec![(style_words[0].clone(), !menu::classic(s)), (style_words[1].clone(), menu::classic(s))],
             Vec::new(),
         ),
+        Some(Item::Export) => (
+            t("look.share.export.label").to_owned(),
+            larp_core::i18n::format("look.share.export.about", &[&super::share::FILE_NAME]),
+            Vec::new(),
+            vec![t("look.share.effect").to_owned()],
+        ),
+        Some(Item::Import) => (
+            t("look.share.import.label").to_owned(),
+            t("look.share.import.about").to_owned(),
+            Vec::new(),
+            vec![t("look.share.effect").to_owned()],
+        ),
         Some(Item::Restart) => (
             t("look.restart.label").to_owned(),
             t("look.restart.about").to_owned(),
             Vec::new(),
             Vec::new(),
         ),
-        Some(Item::Export) => (
-            t("look.share.export.label").to_owned(),
-            larp_core::i18n::format("look.share.export.about", &[&super::share::FILE_NAME]),
-            Vec::new(),
-            Vec::new(),
-        ),
-        Some(Item::Import) => (
-            t("look.share.import.label").to_owned(),
-            t("look.share.import.about").to_owned(),
+        Some(Item::Exit) => (
+            t("look.exit.label").to_owned(),
+            t("look.exit.about").to_owned(),
             Vec::new(),
             Vec::new(),
         ),
@@ -869,21 +1207,42 @@ fn view(s: &State) -> View {
         Some(&Item::Start(i)) => {
             let o = &super::extra::STARTS[i];
             let at = super::extra::current(s, i);
-            let mut notes = vec![t("look.console.next").to_owned()];
+            let mut notes = if matches!(
+                o.key,
+                "display_mode"
+                    | "graphics_preset"
+                    | "ds_trigger_strength"
+                    | "ds_lightbar"
+                    | "haptics_gain"
+                    | "sensitivity"
+                    | "invert_y"
+                    | "wheel_invert"
+            ) || o.key.starts_with("panel_")
+                || (o.key == "ds_haptics" && crate::modules::gameinput::dualsense_haptics_live())
+                || (o.key == "vehicle_auto_center" && crate::vehicle::auto_center_hook_active())
+            {
+                Vec::new()
+            } else {
+                vec![t("look.console.next").to_owned()]
+            };
             if super::extra::fixed(i) {
                 notes.push(larp_core::i18n::format("look.start.fixed_by", &[&o.first.unwrap_or("")]));
             }
             (
                 t(&format!("look.start.{}.label", o.key)).to_owned(),
                 t(&format!("look.start.{}.about", o.key)).to_owned(),
-                o.values.iter().enumerate().map(|(j, v)| (super::extra::name(v.1).to_owned(), j == at)).collect(),
+                if slider_start(o.key) {
+                    Vec::new()
+                } else {
+                    o.values.iter().enumerate().map(|(j, v)| (super::extra::name(v.1).to_owned(), j == at)).collect()
+                },
                 notes,
             )
         }
         Some(Item::See) => (
             t("look.see.label").to_owned(),
             t("look.see.about").to_owned(),
-            menu::SEES.iter().map(|&v| (format!("{v} %"), v == menu::see(s))).collect(),
+            Vec::new(),
             Vec::new(),
         ),
         Some(Item::Console) => {
@@ -903,20 +1262,42 @@ fn view(s: &State) -> View {
         }
         Some(&Item::Opt(o)) => {
             let opt = &s.opts[o];
-            // The default named for whose it is: the game's or the layer's.
-            let layer = opt.def.target.layer_default().is_some();
-            let short = larp_core::i18n::text(if layer { "menu.value.default" } else { "menu.value.title" });
-            let shown = opt.display_text(None);
-            let whose = t(if layer { "look.default.layer_name" } else { "look.default.title_name" });
-            // "Default (Larp): DLSS ...", the value known after a colon.
-            let detail = shown.strip_prefix(short).map(str::trim).and_then(|d| d.strip_prefix('(')).and_then(|d| d.strip_suffix(')'));
-            let default_text = match detail {
-                Some(d) if !d.is_empty() => format!("{whose}: {d}"),
-                _ => whose.to_owned(),
+            let resolved = opt.default_choice();
+            let options = if slider_opt(opt) {
+                Vec::new()
+            } else if let Some(d) = resolved {
+                // The choices alone; the one carrying the default is marked.
+                let cur = opt.wanted.unwrap_or(d);
+                (0..opt.def.choices.len())
+                    .map(|i| (with_size(s, opt, Some(i), opt.display_text(Some(i))), i == cur))
+                    .collect()
+            } else {
+                // The default named for whose it is: the game's or the layer's.
+                let layer = opt.def.target.layer_default().is_some();
+                let short = larp_core::i18n::text(if layer { "menu.value.default" } else { "menu.value.title" });
+                let shown = opt.display_text(None);
+                let whose = t(if layer { "look.default.layer_name" } else { "look.default.title_name" });
+                // "Default (Nacho Cheese): DLSS ...", the value known after a colon.
+                let detail = shown.strip_prefix(short).map(str::trim).and_then(|d| d.strip_prefix('(')).and_then(|d| d.strip_suffix(')'));
+                let default_text = match detail {
+                    Some(d) if !d.is_empty() => format!("{whose}: {d}"),
+                    _ => whose.to_owned(),
+                };
+                let mut options = vec![(with_size(s, opt, None, default_text), opt.wanted.is_none())];
+                options.extend((0..opt.def.choices.len()).map(|i| (with_size(s, opt, Some(i), opt.display_text(Some(i))), opt.wanted == Some(i))));
+                options
             };
-            let mut options = vec![(with_size(s, opt, None, default_text), opt.wanted.is_none())];
-            options.extend((0..opt.def.choices.len()).map(|i| (with_size(s, opt, Some(i), opt.display_text(Some(i))), opt.wanted == Some(i))));
             let mut notes = Vec::new();
+            // A setting the title takes by a frame reset while it runs: say so,
+            // and that in this build the reset has crashed the game.
+            if opt.env.is_none() && matches!(opt.when(s.live), When::Reset) {
+                let key = if opt.def.key == "sync_interval" {
+                    "setting.sync_interval.warning"
+                } else {
+                    "menu.warning.frame_reset"
+                };
+                notes.push(t(key).to_owned());
+            }
             if matches!(opt.def.key, "scaling_mode" | "upscaler_mode") {
                 let (w, h) = output_size(s);
                 notes.push(larp_core::i18n::format("look.res.output", &[&format!("{w} × {h}")]));
@@ -938,7 +1319,7 @@ fn view(s: &State) -> View {
                     notes.push(format!("{}\t{running}", super::file::when_localized(when)));
                 }
             }
-            if opt.env.is_none() {
+            if opt.env.is_none() && resolved.is_none() {
                 // What the first value, the default, is.
                 let key = if opt.def.target.layer_default().is_some() { "look.default.layer" } else { "look.default.title" };
                 notes.push(format!("	{}", t(key)));
@@ -950,7 +1331,7 @@ fn view(s: &State) -> View {
         }
         None => (String::new(), String::new(), Vec::new(), Vec::new()),
     };
-    if tabs[tab].sections.iter().any(|s| s.title == "look.section.untested") {
+    if tabs[tab].name == "look.tab.advanced" {
         notes.push(format!("\t{}", t("menu.page_about.untested")));
     }
     let foot_note = match &s.menu.note {
@@ -958,12 +1339,18 @@ fn view(s: &State) -> View {
         None if pending_any => Some(t("look.pending_restart").to_owned()),
         None => None,
     };
+    s.menu.look.scroll.resize(tabs.len(), 0.0);
+    let layout = ListLayout::new(&lines, picked, s.menu.look.scroll[tab]);
+    s.menu.look.scroll[tab] = layout.scroll;
     View {
         chinese,
         title: t("look.title").to_owned(),
         tabs: tabs.iter().map(|t_| upper(t(t_.name), chinese)).collect(),
         tab,
         lines,
+        items,
+        hover: s.menu.look.hover,
+        layout,
         picked,
         help_title: upper(&help_title, chinese),
         help_text,
@@ -1061,7 +1448,7 @@ fn with_size(s: &State, opt: &super::Opt, pick: Option<usize>, text: String) -> 
 
 /// Shows the menu as it stands in the new look, from the next present on.
 /// False if it cannot be (the caller shows the classic panel).
-pub(super) fn show(s: &State) -> bool {
+pub(super) fn show(s: &mut State) -> bool {
     if s.opts.is_empty() {
         return false;
     }
@@ -1078,16 +1465,21 @@ pub(super) fn show(s: &State) -> bool {
 
 type Rgb = (u8, u8, u8);
 
-const PLUM_TL: Rgb = (0x5A, 0x2E, 0x63);
-const PLUM_BL: Rgb = (0x45, 0x24, 0x56);
-const PLUM_TR: Rgb = (0x92, 0x4D, 0x8A);
-const PLUM_BR: Rgb = (0x5B, 0x25, 0x65);
-const WHITE: Rgb = (0xFF, 0xFF, 0xFF);
-const IVORY: Rgb = (0xFB, 0xF3, 0xED);
-const LILAC: Rgb = (0xD5, 0xA2, 0xD4);
-const INK: Rgb = (0x24, 0x00, 0x38);
-const PINK: Rgb = (0xFD, 0x74, 0xAF);
-const DIM: Rgb = (0xB8, 0x9C, 0xC0);
+// Nacho Sol theme (the classic panel's and the launcher's): a charred-night
+// ground, warm cream text, queso gold for the row picked and the accents,
+// salsa red for warnings and jalapeño green for what is on.
+const PLUM_TL: Rgb = (0x20, 0x18, 0x13);
+const PLUM_BL: Rgb = (0x13, 0x0E, 0x0B);
+const PLUM_TR: Rgb = (0x35, 0x26, 0x17);
+const PLUM_BR: Rgb = (0x1C, 0x14, 0x10);
+const WHITE: Rgb = (0xFF, 0xF3, 0xDC);
+const IVORY: Rgb = (0xFF, 0xF3, 0xDC);
+const LILAC: Rgb = (0xF6, 0xB5, 0x3C);
+const GOLD: Rgb = (0xF6, 0xB5, 0x3C);
+const NOW: Rgb = (0x7B, 0xDA, 0x85);
+const INK: Rgb = (0x1B, 0x15, 0x12);
+const PINK: Rgb = (0xFF, 0x7A, 0x6E);
+const DIM: Rgb = (0xC7, 0xB6, 0x9A);
 
 const TITLE_FACE: &str = "Bahnschrift SemiBold Condensed";
 const HEAD_FACE: &str = "Bahnschrift SemiBold Condensed";
@@ -1479,7 +1871,13 @@ fn draw_control(
         Control::Switch(on) => {
             // The word, then the switch at the right.
             let (x, wd, ht) = (geo.x(875.0), geo.s(61.0), geo.s(28.0));
-            let track = if on { PINK } else if picked { (0xB9, 0xA6, 0xBE) } else { (0x8F, 0x7B, 0x96) };
+            let track = if on {
+                NOW
+            } else if picked {
+                (0x8A, 0x7A, 0x66)
+            } else {
+                (0x5A, 0x4A, 0x3A)
+            };
             c.capsule(x, mid - ht / 2.0, wd, ht, track);
             let r = ht / 2.0 - geo.s(3.0);
             let cx = if on { x + wd - ht / 2.0 } else { x + ht / 2.0 };
@@ -1504,6 +1902,32 @@ fn draw_control(
                 c.chevron(left, mid, chevron_h, false, ink);
                 c.chevron(right, mid, chevron_h, true, ink);
             }
+        }
+        Control::Slider { fraction } => {
+            // A track, the part filled up to the knob, and the value at the right.
+            let (x0, x1) = (geo.x(SLIDER_X0), geo.x(SLIDER_X1));
+            let ht = geo.s(6.0);
+            let f = fraction.clamp(0.0, 1.0);
+            let base = if picked { (0x2E, 0x24, 0x1A) } else { WHITE };
+            let a = if picked { 0.30 } else { 0.22 };
+            let r = ht / 2.0;
+            c.shape((x0 - r, mid - r, x1 + r, mid + r), base, a, false, |px, py| {
+                let qx = px.clamp(x0 + r, x1 - r);
+                ((px - qx).powi(2) + (py - mid).powi(2)).sqrt() - r
+            });
+            let kx = x0 + (x1 - x0) * f;
+            let fill = if picked { INK } else if dim { DIM } else { GOLD };
+            if kx - x0 >= ht {
+                c.capsule(x0, mid - r, kx - x0, ht, fill);
+            }
+            let kr = geo.s(10.0);
+            c.disc(kx, mid, kr, fill);
+            if picked {
+                c.ring(kx, mid, kr, geo.s(2.4), IVORY);
+            }
+            let room = geo.s(SLIDER_VALUE_RIGHT - SLIDER_X1 - 8.0);
+            let shown = c.fitted(value, font, room);
+            c.text_right(geo.x(SLIDER_VALUE_RIGHT), mid, &shown, font, ink);
         }
     }
 }
@@ -1549,6 +1973,282 @@ fn foot_button(c: &mut Canvas, geo: Geo, right: f32, mid: f32, word: &str, key: 
     x
 }
 
+/// Where the controls were drawn by the last paint, in the 1920 x 1080
+/// reference, for the mouse: tabs, rows (with the zones of their controls)
+/// and the options listed at the right.
+#[derive(Clone, Default)]
+struct Hits {
+    output: (u32, u32),
+    tab: usize,
+    tabs: Vec<(f32, f32)>,
+    rows: Vec<HitRow>,
+    options: Vec<HitOption>,
+    /// The row picked when it was painted (what the options listed belong to).
+    picked: Option<Item>,
+}
+
+#[derive(Clone)]
+struct HitRow {
+    item: Item,
+    /// Its place in the tab's rows (what `Place::row` holds).
+    list: usize,
+    y0: f32,
+    y1: f32,
+    /// The slider's track, widened for a forgiving grab.
+    slider: Option<(f32, f32)>,
+    switch: Option<(f32, f32)>,
+    /// The arrows of a choice: `(split, right)`; the left arrow reaches
+    /// `split - 36` and the right one `split + 36`.
+    arrows: Option<(f32, f32)>,
+}
+
+#[derive(Clone)]
+struct HitOption {
+    /// Its place in the list at the right (the default first).
+    index: usize,
+    y0: f32,
+    y1: f32,
+}
+
+static HITS: Mutex<Option<Hits>> = Mutex::new(None);
+
+/// What the mouse pointer is over at `(x, y)` of the reference.
+fn hover_at(hits: &Hits, x: f32, y: f32) -> Option<Hover> {
+    if (70.0..=120.0).contains(&y)
+        && let Some(i) = hits.tabs.iter().position(|&(x0, x1)| (x0..=x1).contains(&x))
+    {
+        return Some(Hover::Tab(i));
+    }
+    if (171.0..=850.0).contains(&y)
+        && (33.0..=970.0).contains(&x)
+        && let Some(row) = hits.rows.iter().find(|r| (r.y0..=r.y1).contains(&y))
+    {
+        let on_slider = row.slider.is_some_and(|(x0, x1)| (x0..=x1).contains(&x));
+        return Some(if on_slider { Hover::Slider(row.item) } else { Hover::Row(row.item) });
+    }
+    if let Some(o) = hits.options.iter().find(|o| (1182.0..=1869.0).contains(&x) && (o.y0..=o.y1).contains(&y)) {
+        return Some(Hover::Option(o.index));
+    }
+    None
+}
+
+/// A slider track's fraction (0 to 1) at `x` of the reference.
+fn slider_fraction(x: f32, x0: f32, x1: f32) -> f32 {
+    ((x - x0) / (x1 - x0).max(1e-3)).clamp(0.0, 1.0)
+}
+
+/// The mouse cursor in the game's client area: its place (0 to 1 across
+/// and down) and whether the left button is down; none while another
+/// window is in front.
+#[cfg(windows)]
+fn cursor() -> Option<(f32, f32, bool)> {
+    use windows_sys::Win32::Foundation::{POINT, RECT};
+    use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId};
+    // SAFETY: plain queries of the foreground window, the cursor and a key's state.
+    unsafe {
+        let window = GetForegroundWindow();
+        if window.is_null() {
+            return None;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(window, &mut pid);
+        if pid != std::process::id() {
+            return None;
+        }
+        let mut point = POINT::default();
+        if GetCursorPos(&mut point) == 0 {
+            return None;
+        }
+        let mut rect = RECT::default();
+        if GetClientRect(window, &mut rect) == 0 {
+            return None;
+        }
+        let (cw, ch) = (rect.right - rect.left, rect.bottom - rect.top);
+        if cw <= 0 || ch <= 0 {
+            return None;
+        }
+        let mut origin = POINT::default();
+        if ClientToScreen(window, &mut origin) == 0 {
+            return None;
+        }
+        let nx = (point.x - origin.x) as f32 / cw as f32;
+        let ny = (point.y - origin.y) as f32 / ch as f32;
+        let down = (GetAsyncKeyState(i32::from(VK_LBUTTON)) as u16 & 0x8000) != 0;
+        Some((nx, ny, down))
+    }
+}
+
+#[cfg(not(windows))]
+fn cursor() -> Option<(f32, f32, bool)> {
+    None
+}
+
+/// Where the cursor at `(nx, ny)` of the window's client falls in the 1920
+/// x 1080 reference: the painted picture is squeezed as the overlay
+/// squeezes it ([`larp_gpu::overlay::painted_placement`]) and letterboxed
+/// by `paint`.
+fn reference_point(output: (u32, u32), nx: f32, ny: f32) -> Option<(f32, f32)> {
+    let (w, h) = (output.0 as f32, output.1 as f32);
+    if w <= 0.0 || h <= 0.0 {
+        return None;
+    }
+    let (fx, fy, at_x, at_y) = larp_gpu::overlay::painted_placement(output);
+    let pic_x = (nx * w - at_x) / fx;
+    let pic_y = (ny * h - at_y) / fy;
+    let k = (w / 1920.0).min(h / 1080.0);
+    let ox = (w - 1920.0 * k) / 2.0;
+    let oy = (h - 1080.0 * k) / 2.0;
+    Some(((pic_x - ox) / k, (pic_y - oy) / k))
+}
+
+/// Steps a chosen row forward (or back) one value, as the arrows do.
+fn step_row(s: &mut State, item: Item, back: bool) -> bool {
+    let Some((count, now)) = values_of(s, &item) else {
+        return false;
+    };
+    if count < 2 {
+        return false;
+    }
+    let to = if back { (now + count - 1) % count } else { (now + 1) % count };
+    if to == now {
+        return false;
+    }
+    set_to(s, item, to);
+    true
+}
+
+/// What a left click at `(x, y)` of the reference does, from the layout the
+/// last paint recorded `hits`: a tab, an option of the list at the right, or
+/// a row (picked, and its control where the click is on it). True when the
+/// picture should be made anew.
+fn click_at(s: &mut State, hits: &Hits, x: f32, y: f32) -> bool {
+    let mut changed = false;
+    // A tab.
+    if (70.0..=120.0).contains(&y)
+        && let Some(i) = hits.tabs.iter().position(|&(x0, x1)| (x0..=x1).contains(&x))
+    {
+        if i != s.menu.look.tab {
+            s.menu.look.tab = i;
+            s.menu.look.choosing = None;
+            s.menu.look.hover = None;
+            return true;
+        }
+        return false;
+    }
+    // An option of the list at the right (for the row picked).
+    if let Some(item) = hits.picked
+        && let Some(opt) = hits.options.iter().find(|o| (1182.0..=1869.0).contains(&x) && (o.y0..=o.y1).contains(&y))
+        && values_of(s, &item).is_some_and(|(count, _)| opt.index < count)
+    {
+        s.menu.look.choosing = None;
+        set_to(s, item, opt.index);
+        return true;
+    }
+    // A row of the tab: picked, and its control where the pointer is on it.
+    if (171.0..=850.0).contains(&y)
+        && (33.0..=970.0).contains(&x)
+        && let Some(row) = hits.rows.iter().find(|r| (r.y0..=r.y1).contains(&y))
+    {
+        let tab = s.menu.look.tab;
+        if let Some(slot) = s.menu.look.row.get_mut(tab)
+            && *slot != row.list
+        {
+            *slot = row.list;
+            // A value list opened on the row left goes with it.
+            s.menu.look.choosing = None;
+            changed = true;
+        }
+        // The Exit row is a button: a click on it ends the game at once.
+        if row.item == Item::Exit {
+            crate::modules::lifecycle::exit_game();
+            return true;
+        }
+        if let Some((x0, x1)) = row.slider
+            && (x0..=x1).contains(&x)
+        {
+            // On the track: the value there, and held for a drag.
+            s.menu.look.drag = Some(Drag { item: row.item, x0, x1 });
+            if set_slider(s, row.item, slider_fraction(x, x0, x1)) {
+                changed = true;
+            }
+        } else if let Some((x0, x1)) = row.switch
+            && (x0..=x1).contains(&x)
+        {
+            if step_row(s, row.item, false) {
+                changed = true;
+            }
+        } else if let Some((split, _)) = row.arrows
+            && ((split - 36.0)..=(split + 36.0)).contains(&x)
+        {
+            if step_row(s, row.item, x < split) {
+                changed = true;
+            }
+        }
+    }
+    changed
+}
+
+/// The mouse's share of a poll while the new look is open: hover, clicks
+/// (tabs, rows, the options at the right, switches, arrows) and slider
+/// drags. True when the picture should be made anew.
+pub(super) fn pointer(s: &mut State) -> bool {
+    let Some((nx, ny, down)) = cursor() else {
+        let reset = s.menu.look.button_down || s.menu.look.drag.is_some();
+        s.menu.look.button_down = false;
+        s.menu.look.drag = None;
+        return reset;
+    };
+    let was_down = s.menu.look.button_down;
+    s.menu.look.button_down = down;
+    let pressed = down && !was_down;
+    let hits = {
+        let guard = HITS.lock().unwrap_or_else(|e| e.into_inner());
+        match guard.as_ref() {
+            Some(h) if h.tab == s.menu.look.tab => Some(h.clone()),
+            _ => None,
+        }
+    };
+    let Some(hits) = hits else {
+        return false;
+    };
+    if s.menu.look.ask_reset {
+        return false;
+    }
+    let on_screen = (0.0..=1.0).contains(&nx) && (0.0..=1.0).contains(&ny);
+    let point = if on_screen { reference_point(hits.output, nx, ny) } else { None };
+    let mut changed = false;
+    let hover = point.and_then(|(x, y)| hover_at(&hits, x, y));
+    // The slider held follows the pointer until the button comes up, held to
+    // the window's edge when the pointer leaves it.
+    if let Some(drag) = s.menu.look.drag {
+        if down {
+            let clamped = reference_point(hits.output, nx.clamp(0.0, 1.0), ny.clamp(0.0, 1.0));
+            if let Some((x, _)) = clamped
+                && set_slider(s, drag.item, slider_fraction(x, drag.x0, drag.x1))
+            {
+                changed = true;
+            }
+        } else {
+            s.menu.look.drag = None;
+        }
+        if hover != s.menu.look.hover {
+            s.menu.look.hover = hover;
+            changed = true;
+        }
+        return changed;
+    }
+    if hover != s.menu.look.hover {
+        s.menu.look.hover = hover;
+        changed = true;
+    }
+    if pressed && let Some((x, y)) = point {
+        changed |= click_at(s, &hits, x, y);
+    }
+    changed
+}
+
 /// The picture of `v` for an output `w` x `h`.
 fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
     if w < 64 || h < 36 {
@@ -1582,7 +2282,7 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
     // The title and the tabs.
     c.text(geo.x(33.0), geo.y(45.0), &v.title, (TITLE_FACE, geo.px(37.0), 400), WHITE);
     // As Darner's tab bar: a narrow strip over the list's width, each tab a light see-through
-    // block as wide as its name, slanted at both sides, the tab shown white with dark letters.
+    // block as wide as its name, slanted at both sides, the tab shown in gold with dark letters.
     // What does not fit is hidden, faded out where it begins; the strip slides so the tab shown
     // is in sight. The keys that turn the tabs at both ends.
     let (ty0, ty1) = (geo.y(77.0), geo.y(112.0));
@@ -1601,6 +2301,10 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
     let room = room1 - room0;
     let shown_end = starts[v.tab] + widths[v.tab] + if v.tab + 1 < widths.len() { fade } else { 0.0 };
     let shift = (shown_end - room).max(0.0).min((row_len - room).max(0.0));
+    let to_ref = |px: f32| (px - geo.ox) / geo.k;
+    let hit_tabs: Vec<(f32, f32)> = (0..v.tabs.len())
+        .map(|i| (to_ref(room0 + starts[i] - shift), to_ref(room0 + starts[i] - shift + widths[i])))
+        .collect();
     // The strip's ground before the tabs: what hidden parts and the fade go back to.
     let (sx0, sx1) = (0u32, ((room1 + slant * 2.0 + geo.s(400.0)) as u32).min(w));
     let (sy0, sy1) = ((ty0.floor() as u32).saturating_sub(1), (ty1.ceil() as u32 + 1).min(h));
@@ -1621,9 +2325,11 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
             continue;
         }
         let active = i == v.tab;
+        let hovered = matches!(v.hover, Some(Hover::Tab(h)) if h == i);
         let (hh, s) = (ty1 - ty0, slant);
         // Both sides lean as "/": the bottom further left than the top.
-        c.shape((x0 - s, ty0, x1 + s, ty1), WHITE, if active { 1.0 } else { 0.16 }, !active, |px, py| {
+        let (slab, alpha) = if active { (GOLD, 1.0) } else { (WHITE, if hovered { 0.30 } else { 0.16 }) };
+        c.shape((x0 - s, ty0, x1 + s, ty1), slab, alpha, true, |px, py| {
             let off = s * ((py - ty0) / hh - 0.5);
             (x0 - off - px).max(px - (x1 - off)).max(ty0 - py).max(py - ty1)
         });
@@ -1667,35 +2373,17 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         c.text(kx - kw / 2.0, tmid, kname, kf, INK);
     }
 
-    // The list: rows always 68 high (the list scrolls), a heading 68 high with 30 before it.
-    let (top, bottom): (f32, f32) = (171.0, 850.0);
-    let mut ys: Vec<(f32, f32)> = Vec::with_capacity(v.lines.len());
-    let mut y = top;
-    for (i, l) in v.lines.iter().enumerate() {
-        if matches!(l, Line::Heading(_)) && i > 0 {
-            y += 30.0;
-        }
-        ys.push((y, y + 68.0));
-        y += 68.0;
-    }
-    let content_end = y;
-    let mut scroll: f32 = 0.0;
-    if let Some(&(_, end)) = ys.get(v.picked) {
-        let at = v.picked;
-        let first = if at > 0 && matches!(v.lines[at - 1], Line::Heading(_)) { at - 1 } else { at };
-        if end > bottom {
-            scroll = end - bottom;
-        }
-        if ys[first].0 - scroll < top {
-            scroll = ys[first].0 - top;
-        }
-    }
-    scroll = scroll.clamp(0.0, (content_end - bottom).max(0.0));
+    let (top, bottom) = (LIST_TOP, LIST_BOTTOM);
+    let ys = &v.layout.bounds;
+    let scroll = v.layout.scroll;
+    let content_end = ys.last().map_or(top, |&(_, end)| end);
     let (lx0, lx1): (f32, f32) = (33.0, 970.0);
     let arrow_right = 925.0;
     let yes_no = (t("menu.choice.on"), t("menu.choice.off"));
     let mut counter = (0, 0);
-    for (i, (l, &(y0, y1))) in v.lines.iter().zip(&ys).enumerate() {
+    let mut hit_rows: Vec<HitRow> = Vec::new();
+    let mut hit_options: Vec<HitOption> = Vec::new();
+    for (i, (l, &(y0, y1))) in v.lines.iter().zip(ys).enumerate() {
         if matches!(l, Line::Row { .. }) {
             counter.1 += 1;
             if i == v.picked {
@@ -1715,19 +2403,31 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
             Line::Heading(title) => c.text(geo.x(lx0), geo.y(y0 + 35.0), title, heading_font, WHITE),
             Line::Row { label, value, values, control, dim, pending } => {
                 let picked = i == v.picked;
+                let item = v.items.get(i).copied().flatten();
+                let hovered = item.is_some_and(|it| matches!(v.hover, Some(Hover::Row(h) | Hover::Slider(h)) if h == it));
                 let ink = if picked { INK } else if *dim { DIM } else { WHITE };
                 if picked {
                     c.gradient(geo.x(lx0), geo.y(y0 + 2.0), geo.x(lx1), geo.y(y1 - 2.0), IVORY, LILAC);
                 } else {
+                    if hovered {
+                        c.rect(geo.x(lx0), geo.y(y0 + 2.0), geo.x(lx1), geo.y(y1 - 2.0), WHITE, 0.10, false);
+                    }
                     c.rect(geo.x(lx0), geo.y(y1) - line_t, geo.x(950.0), geo.y(y1), WHITE, 0.18, false);
                 }
                 if *pending {
-                    c.disc(geo.x(lx0 + 7.0), mid, geo.s(3.5), PINK);
+                    c.disc(geo.x(lx0 + 7.0), mid, geo.s(3.5), GOLD);
                 }
-                let label = c.fitted(label, label_font, geo.s(520.0));
+                let label = c.fitted(label, label_font, geo.s(490.0));
                 c.text(geo.x(lx0 + 16.0), mid, &label, label_font, ink);
                 let label_end = geo.x(lx0 + 16.0) + c.width(&label, label_font);
                 draw_control(&mut c, geo, *control, value, values, mid, arrow_right, picked, *dim, label_font, label_end, yes_no);
+                if let Some(item) = item {
+                    let slider = matches!(control, Control::Slider { .. }).then_some((SLIDER_X0 - 12.0, SLIDER_X1 + 14.0));
+                    let switch = matches!(control, Control::Switch(_)).then_some((867.0, 944.0));
+                    let arrows = (matches!(control, Control::Choice) && values.len() > 1)
+                        .then_some((arrow_right - 18.0, arrow_right + 18.0));
+                    hit_rows.push(HitRow { item, list: counter.1 - 1, y0, y1, slider, switch, arrows });
+                }
             }
         }
     }
@@ -1750,12 +2450,12 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         c.rect(bx0, geo.y(t0), bx1, geo.y(t1), WHITE, 0.3, true);
     }
 
-    // The help on the right: the title level with the first heading, a pink line under it,
+    // The help on the right: the title level with the first heading, a gold line under it,
     // then the text 39 a line.
     let (hx0, hx1): (f32, f32) = (1182.0, 1869.0);
     let mut hy = top;
     c.text(geo.x(hx0), geo.y(hy + 35.0), &v.help_title, heading_font, WHITE);
-    c.rect(geo.x(hx0), geo.y(hy + 63.0), geo.x(hx1), geo.y(hy + 63.0) + line_t, PINK, 0.9, true);
+    c.rect(geo.x(hx0), geo.y(hy + 63.0), geo.x(hx1), geo.y(hy + 63.0) + line_t, GOLD, 0.9, true);
     hy += 109.0;
     let step = 39.0;
     for l in c.wrap(&v.help_text, help_font, geo.s(hx1 - hx0)) {
@@ -1770,11 +2470,17 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
             if hy > 960.0 {
                 break;
             }
+            let hovered = matches!(v.hover, Some(Hover::Option(h)) if h == n);
             if v.choosing == Some(n) {
                 c.rect(geo.x(hx0), geo.y(hy - 19.0), geo.x(hx1), geo.y(hy + 19.0), WHITE, 0.25, true);
-                c.rect(geo.x(hx0), geo.y(hy - 19.0), geo.x(hx0 + 6.0), geo.y(hy + 19.0), PINK, 0.9, true);
+                c.rect(geo.x(hx0), geo.y(hy - 19.0), geo.x(hx0 + 6.0), geo.y(hy + 19.0), GOLD, 0.9, true);
+            } else if hovered {
+                c.rect(geo.x(hx0), geo.y(hy - 19.0), geo.x(hx1), geo.y(hy + 19.0), WHITE, 0.12, true);
             }
-            c.text(geo.x(hx0 + 26.0), geo.y(hy), o, if *current { help_strong } else { help_font }, if *current { IVORY } else { WHITE });
+            let font = if *current { help_strong } else { help_font };
+            let shown = c.fitted(o, font, geo.s(hx1 - hx0 - 30.0));
+            c.text(geo.x(hx0 + 26.0), geo.y(hy), &shown, font, if *current { IVORY } else { WHITE });
+            hit_options.push(HitOption { index: n, y0: hy - 19.0, y1: hy + 19.0 });
             hy += 38.0;
         }
     }
@@ -1813,7 +2519,8 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
 
     // Reset the tab? Over all of it.
     if v.ask_reset {
-        c.rect(0.0, 0.0, w as f32, h as f32, (0x72, 0x3A, 0x60), 1.0, true);
+        let shade = (0x14, 0x0F, 0x0C);
+        c.rect(0.0, 0.0, w as f32, h as f32, shade, 1.0, true);
         let big = (HEAD_FACE, geo.px(80.0), 400);
         let mut yy = 448.0;
         for l in c.wrap(&v.words.reset_title, big, geo.s(900.0)) {
@@ -1821,7 +2528,7 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
             yy += 86.0;
         }
         let ly = yy - 86.0 + 53.0;
-        c.gradient(geo.x(480.0), geo.y(ly), geo.x(1130.0), geo.y(ly) + geo.s(2.0).max(1.0), PINK, mix_rgb(PINK, (0x72, 0x3A, 0x60), 0.8));
+        c.gradient(geo.x(480.0), geo.y(ly), geo.x(1130.0), geo.y(ly) + geo.s(2.0).max(1.0), GOLD, mix_rgb(GOLD, shade, 0.8));
         let mut ty = ly + 45.0;
         for l in c.wrap(&v.words.reset_text, help_font, geo.s(620.0)) {
             c.text(geo.x(480.0), geo.y(ty), &l, help_font, WHITE);
@@ -1832,6 +2539,17 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
         right -= geo.s(36.0);
         foot_button(&mut c, geo, right, foot_mid, &v.words.yes, 'A', v.pad, foot_px);
     }
+    // (The probe's miniature layout is not kept for the mouse.)
+    if w >= 640 && h >= 360 {
+        *HITS.lock().unwrap_or_else(|e| e.into_inner()) = Some(Hits {
+            output: (w, h),
+            tab: v.tab,
+            tabs: hit_tabs,
+            rows: hit_rows,
+            options: hit_options,
+            picked: v.items.get(v.picked).copied().flatten(),
+        });
+    }
     Some((w, h, c.finish()))
 }
 
@@ -1839,100 +2557,146 @@ fn paint(v: &View, w: u32, h: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn untested_tabs() {
-        assert_eq!(untested_tab("shadow_soft_shadows"), 1);
-        assert_eq!(untested_tab("rt_local_shadows"), 1);
-        assert_eq!(untested_tab("water_quality"), 3);
-        assert_eq!(untested_tab("texture_distance_hd_models"), 2);
-        assert_eq!(untested_tab("object_detail_distance"), 2);
-        assert_eq!(untested_tab("lighting_quality"), 0);
+    static PAINT_LOCK: Mutex<()> = Mutex::new(());
+
+    fn paint_lock() -> std::sync::MutexGuard<'static, ()> {
+        PAINT_LOCK.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    #[test]
-    fn performance_tab_includes_draw_and_density_sliders() {
-        let perf = LAYOUT
-            .iter()
-            .find(|(tab, _)| *tab == "look.tab.performance")
-            .expect("performance tab");
-        assert!(perf.1.iter().any(|(_, items)| items.contains(&"draw_scale")));
-        assert!(perf.1.iter().any(|(_, items)| items.contains(&"crowd_density")));
-        assert!(perf.1.iter().any(|(_, items)| items.contains(&"traffic_density")));
-    }
-
-    #[test]
-    fn controls_tab_includes_keyboard_driving_toggle() {
-        let controls = LAYOUT
-            .iter()
-            .find(|(tab, _)| *tab == "look.tab.controls")
-            .expect("controls tab");
-        assert!(
-            controls
-                .1
+    fn blank_state() -> State {
+        use crate::settings::{file, Opt, SETTINGS};
+        State {
+            path: Default::default(),
+            file: file::File::parse(""),
+            opts: SETTINGS
                 .iter()
-                .any(|(_, items)| items.contains(&"*keyboard_driving"))
+                .map(|def| Opt { def, wanted: None, running: None, queued: None, title: None, env: None })
+                .collect(),
+            menu: Default::default(),
+            manager: None,
+            live: false,
+            applied: false,
+        }
+    }
+
+    fn opt_index(state: &State, key: &str) -> usize {
+        state.opts.iter().position(|o| o.def.key == key).expect("an option")
+    }
+
+    #[test]
+    fn every_tab_paints_and_every_option_has_exactly_one_row() {
+        let _turn = paint_lock();
+        let mut state = blank_state();
+        let all = tabs(&state);
+        let names: Vec<&str> = all.iter().map(|t| t.name).collect();
+        assert_eq!(
+            names,
+            vec![
+                "look.tab.display",
+                "look.tab.controls",
+                "look.tab.hud",
+                "look.tab.memory",
+                "look.tab.upscaling",
+                "look.tab.frames",
+                "look.tab.performance",
+                "look.tab.advanced",
+                "look.tab.exit",
+            ]
         );
-    }
-
-    fn sample(ask_reset: bool) -> View {
-        let row = |label: &str, control| Line::Row {
-            label: label.into(),
-            value: "b".into(),
-            values: vec!["a".into(), "b".into()],
-            control,
-            dim: false,
-            pending: true,
-        };
-        View {
-            chinese: false,
-            title: "LARP SETTINGS".into(),
-            tabs: (0..7).map(|i| format!("TAB NUMBER {i}")).collect(),
-            tab: 5,
-            lines: vec![Line::Heading("H".into()), row("one", Control::Choice), row("two", Control::Switch(true))],
-            picked: 1,
-            help_title: "T".into(),
-            help_text: "some help text that wraps".into(),
-            options: vec![("a".into(), true), ("b".into(), false)],
-            choosing: None,
-            notes: vec!["note\tplain".into()],
-            foot_note: Some("pending".into()),
-            pad: false,
-            ask_reset,
-            see: 20,
-            text: 1.0,
-            words: Words {
-                options: "Options".into(),
-                buttons: [('Y', "RESET ALL"), ('X', "RESET"), ('T', "TAB"), ('A', "SELECT"), ('B', "BACK")].map(|(k, w)| (w.to_owned(), k)),
-                reset_title: "RESET?".into(),
-                reset_text: "text".into(),
-                yes: "YES".into(),
-                no: "NO".into(),
-            },
+        let mut opt_rows: Vec<usize> = all
+            .iter()
+            .flat_map(rows)
+            .filter_map(|i| match i {
+                Item::Opt(o) => Some(o),
+                _ => None,
+            })
+            .collect();
+        opt_rows.sort_unstable();
+        assert_eq!(opt_rows, (0..state.opts.len()).collect::<Vec<_>>(), "every option has exactly one row");
+        for tab in 0..all.len() {
+            state.menu.look.tab = tab;
+            let mut v = view(&mut state);
+            v.tab = tab;
+            let (w, h, px) = paint(&v, 1920, 1080).expect("painted");
+            assert_eq!(px.len(), (w * h) as usize, "{}", all[tab].name);
         }
     }
 
     #[test]
-    fn paints() {
-        for ask in [false, true] {
-            let (w, h, px) = paint(&sample(ask), 1280, 720).expect("painted");
-            assert_eq!(px.len(), (w * h) as usize);
-            assert!(px.iter().any(|p| p[3] == 255));
-        }
-        // The background is see-through.
-        let (_, _, px) = paint(&sample(false), 1280, 720).unwrap();
-        assert!(px.iter().any(|p| p[3] == 204));
+    fn the_exit_tab_is_last_and_offers_the_exit_game_button() {
+        let _turn = paint_lock();
+        let mut state = blank_state();
+        let all = tabs(&state);
+        let last = all.len() - 1;
+        assert_eq!(all[last].name, "look.tab.exit");
+        assert_eq!(rows(&all[last]), vec![Item::Exit]);
+        state.menu.look.tab = last;
+        let v = view(&mut state);
+        let label = larp_core::i18n::text("look.exit.label");
+        let about = larp_core::i18n::text("look.exit.about");
+        assert_eq!(v.help_title, upper(label, v.chinese));
+        assert_eq!(v.help_text, about);
+        let (w, h, px) = paint(&v, 1280, 720).expect("painted");
+        assert_eq!(px.len(), (w * h) as usize);
     }
 
-    /// A picture of the look in `LARP_MENU_SHOT` (a .ppm file), to compare with Darner's.
     #[test]
-    #[ignore = "writes a picture; run with LARP_MENU_SHOT"]
-    fn look_picture() {
-        let Some(path) = std::env::var_os("LARP_MENU_SHOT") else { return };
-        let (w, h, px) = paint(&sample(false), 1920, 1080).unwrap();
-        let mut ppm = format!("P6\n{w} {h}\n255\n").into_bytes();
-        for p in px {
-            ppm.extend_from_slice(&p[..3]);
-        }
-        std::fs::write(path, ppm).unwrap();
+    fn a_default_that_is_a_choice_is_a_switch_without_a_duplicate_entry() {
+        let mut state = blank_state();
+        let blur = opt_index(&state, "motion_blur");
+        state.opts[blur].title = Some(1.0);
+        let all = tabs(&state);
+        let tab = all.iter().position(|t| rows(t).contains(&Item::Opt(blur))).expect("blur row");
+        state.menu.look.tab = tab;
+        state.menu.look.row = vec![0; all.len()];
+        state.menu.look.row[tab] = rows(&all[tab]).iter().position(|&i| i == Item::Opt(blur)).expect("row index");
+        let v = view(&mut state);
+        let (idx, _) = v.lines.iter().enumerate().find(|(i, _)| v.items.get(*i) == Some(&Some(Item::Opt(blur)))).expect("blur line");
+        let Line::Row { value, values, control, .. } = &v.lines[idx] else { panic!("row") };
+        let marked = format!("on ({})", larp_core::i18n::text("menu.value.default"));
+        assert_eq!(value, &marked);
+        assert_eq!(values, &vec!["off".to_owned(), marked]);
+        assert_eq!(*control, Control::Switch(true));
+        assert_eq!(state.opts[blur].pick_count(), 2);
+        assert_eq!(state.opts[blur].pick_index(None), 1);
+        assert_eq!(state.opts[blur].pick_at(1), None);
+        assert_eq!(state.opts[blur].pick_at(0), Some(0));
+        // Switching off stores the explicit off; switching back returns to the default (None).
+        act_on(&mut state, RIGHT);
+        assert_eq!(state.opts[blur].wanted, Some(0));
+        act_on(&mut state, LEFT);
+        assert_eq!(state.opts[blur].wanted, None);
+    }
+
+    #[test]
+    fn sliders_are_the_scaled_options_and_motion_rows() {
+        let state = blank_state();
+        let opt = |key: &str| state.opts.iter().find(|o| o.def.key == key).expect("an option");
+        assert!(slider_opt(opt("upscaler_sharpening")));
+        assert!(slider_opt(opt("exposure")));
+        assert!(slider_opt(opt("gamma")));
+        assert!(slider_opt(opt("motion_blur_limit")));
+        assert!(slider_opt(opt("motion_blur_scale")));
+        assert!(!slider_opt(opt("resolution")));
+        assert!(!slider_opt(opt("upscaler")));
+        assert!(slider_start("sensitivity"));
+        assert!(!slider_start("controls"));
+        let exposure = opt("exposure");
+        let at_default = opt_fraction(exposure);
+        assert_eq!(opt_choice_at(exposure, at_default), exposure.default_choice().expect("the 0.0 choice"));
+    }
+
+    #[test]
+    fn the_mouse_layout_lists_the_tabs_and_a_click_picks_a_tab() {
+        let _turn = paint_lock();
+        let mut state = blank_state();
+        let v = view(&mut state);
+        paint(&v, 1920, 1080).expect("painted");
+        let hits = HITS.lock().unwrap_or_else(|e| e.into_inner()).clone().expect("hits");
+        assert_eq!(hits.tabs.len(), v.tabs.len());
+        assert!(!hits.rows.is_empty());
+        let (x0, x1) = hits.tabs[2];
+        assert!(click_at(&mut state, &hits, (x0 + x1) / 2.0, 95.0));
+        assert_eq!(state.menu.look.tab, 2);
     }
 }

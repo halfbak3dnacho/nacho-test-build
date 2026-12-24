@@ -6,7 +6,32 @@ and the **build source** (`source/`). It is **not the stable release**. The stab
 [nacho-v1.0.11 release of halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/tag/nacho-v1.0.11);
 its source is the Nacho-RDNA1 repository at tag `nacho-v1.0.11`.
 
-## Test build 2026-12-22-r3 - play build (engine `fb30abe`, launcher v3.1)
+## Test build 2026-12-24-r4 - play build (engine `b39549d`, launcher v3.2)
+
+**F10 Sol look (mouse, sliders, Exit tab, reset warnings) + F9 painted performance card.** r4 is
+engine `b39549d` on top of r3 `fb30abe` and Play Nacho Launcher v3.2 (unchanged). r3 defaults
+stay: `LARP_EXPOSURE_LOG` and `LARP_AMBIENT_ROOM_SKY` off by default. Supersedes r3 for testing the
+F10/F9 work; r3 stays the fallback.
+
+- **F10 Sol look ported to low-tier:** mouse hover/click/slider drag/tab click, sliders for upscaler
+  sharpening, exposure, gamma, motion blur limit/scale and mouse sensitivity; low-tier tabs kept
+  (Display, Controls with profiles/binds, HUD, Memory, Upscaling, Frames, Performance, Advanced)
+  plus a new **Exit** tab (last): `Exit game` row; Enter or click suspends the title like a window
+  close (so it can autosave) and ends the game.
+- **Defaults listed once:** when a choice carries the default, it is marked `(default)` in place;
+  switches and sliders show their real state at default; picking the default stores the default
+  again. No more duplicate `title (on)` / `on` or `2` / `title (2)` entries. Classic panel matches.
+- **Frame-reset warnings:** the F10 help pane warns when a row is taken by the title's frame reset
+  while the game runs; `sync_interval` names its known crash (set it before a session).
+- **F9 painted performance card:** F9 cycles off -> small strip -> full card -> off; Sol-coloured
+  GDI panels with fps / 1% low / frame time, headline limiter, frame graph, frame generation, VRAM
+  use/target/budget, pipelines and copied MB.
+- Engine `bin\larp.exe`: 16,831,488 bytes, SHA-256 `853CD62D59F753FFB1FCAEFC22174674B70916FA81ACFDD24ECF7B363D388187` (commit `b39549d7aa99acb45a2baad6a109d3beebce6d65`).
+- 162 official LumeGX 1.0.8 shader-replace files unchanged. No saves in the zip.
+- Not yet hardware-run by the packager: offline only (`cargo build --release --locked -p larp` OK;
+  `cargo test -p larp-gpu` 193 passed / 15 ignored; `cargo test -p larp-hle settings` 43 passed).
+
+## Previous test build 2026-12-22-r3 - play build (engine `fb30abe`, launcher v3.1)
 
 **No exposure diagnostics by default, room-sky cut off, intro skip in the launcher.** r3 is the
 recommended test build for normal play. It is engine `fb30abe` (9a411b6 + 417f963 + 54d687f +

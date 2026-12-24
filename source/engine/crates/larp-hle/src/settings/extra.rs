@@ -189,6 +189,11 @@ pub(super) fn current(s: &State, i: usize) -> usize {
 }
 
 /// Whether what goes first (the environment, the command line) fixes the option.
+/// The index of a start option's default value: the first of its values.
+pub(super) fn default_index(_i: usize) -> usize {
+    0
+}
+
 pub(super) fn fixed(i: usize) -> bool {
     match STARTS[i].first {
         Some(first) if first.starts_with("--") => std::env::args().any(|a| a == first || a.starts_with(&format!("{first}="))),
