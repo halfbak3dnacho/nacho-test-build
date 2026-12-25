@@ -1,3 +1,16 @@
+## 2026-12-25-r5 (shader pack, engine `d6e8a58`, launcher v3.2) quick checks
+
+1. Launch through `Play Nacho Launcher.exe` as before (intro skip, low-tier profile, unchanged defaults).
+2. Play the same route/areas as r4: deferred materials, terrain, foliage, vehicles, translucent materials,
+   indirect-light volumes and the DoF tile composite. Watch for black/wrong/missing materials, flicker or
+   crashes that were not in r4; note the area, F9 fps/VRAM and attach `logs\play.log`.
+3. F9 still cycles off -> small strip -> full card -> off; F10 still opens/closes; a plain launch still logs
+   no `exposure:` lines.
+4. Texture check: r5 does not change texture streaming/LOD. If distant textures look low-res, compare with r4
+   first (same save/settings), then try the opt-in texture-distance note at the top of `user.env` one change
+   at a time (back up settings.ini; watch F9 VRAM).
+5. Rollback: use the r4 build 2 zip, or restore r4 `bin\larp.exe` and delete the 13 new `.dxil` files.
+
 ## 2026-12-24-r4 build 2 (engine `9bd596c`) quick checks
 
 1. F9: one press must advance one size only (off -> small strip -> full card -> off).

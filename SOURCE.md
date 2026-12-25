@@ -8,7 +8,19 @@ The stable v1.0.11 build (engine `9a411b6` + Play Nacho Launcher v3) lives in
 [halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1): source in the
 repository (tag `nacho-v1.0.11`), compiled package as the `nacho-low-tier.zip` release asset.
 
-## Current test build: 2026-12-24-r4 (build 2, engine `9bd596c`) (engine `9bd596c`, launcher v3.2)
+## Current test build: 2026-12-25-r5 (engine `d6e8a58`, launcher v3.2)
+
+- Engine source: `source/engine/` (test-build repo commit `d6e8a589785e4fb04e48eeab2bccadec185bcbe9` on top of r4 package `6b1243c`:
+  + 13 replacement HLSLs and headers under `shaders/replace/` + bit-exact `f16_short` narrowing in
+  `crates/larp-shader/src/emit/lower.rs` + unit test in `emit/mod.rs`).
+  Built binary: `bin/larp.exe` 16,830,976 bytes SHA-256 `F945471B11F50A3AD4329F306D85BC6F794500BCCDAB37DF281E56FB3E3CC71A`.
+- Launcher source: `source/launcher/` (v3.2 unchanged: `-- -skipToIIS` intro skip + low-tier profile
+  defaults). Built binary: `Play Nacho Launcher.exe` 97,280 bytes SHA-256 `A28D7945DC8BA26F7A976CD78F4BA1AF2DB36CBDE2B98DC6C2AF9FA6BB50E37C`.
+- Release source snapshots: `nacho-lume-engine-source-d6e8a58.zip` (17,784,512 bytes, SHA-256 `385CC5AA46EB21F5E4B8B64A654BAD51C445F2020779F40FA1582A6083F6DD47`),
+  `nacho-launcher-v3-source.zip` (85,119 bytes, SHA-256 `BCADDDDEB91D2E47B4181D7C005795787E92B017005F616B5FCC208FA2AB0311`).
+- Release package: `nacho-test-build-2026-12-25-r5.zip` (85,159,603 bytes, SHA-256 `C2EE63FD66966A943F818CC8BCD127A3EB90F4D3E78B5DB9659FAB09C3C35866`) + `nacho-test-build-2026-12-25-r5.sha256.txt`.
+
+## Previous test build: 2026-12-24-r4 (build 2, engine `9bd596c`)
 
 - Engine source: `source/engine/` (commit `9bd596c7aa99acb45a2baad6a109d3beebce6d65` = r3 `fb30abe` + F10 Sol look port with
   mouse/sliders/default-marked choices/Exit tab/reset warnings + F9 painted performance card).

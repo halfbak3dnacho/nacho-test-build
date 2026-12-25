@@ -6,7 +6,44 @@ and the **build source** (`source/`). It is **not the stable release**. The stab
 [nacho-v1.0.11 release of halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/tag/nacho-v1.0.11);
 its source is the Nacho-RDNA1 repository at tag `nacho-v1.0.11`.
 
-## Test build 2026-12-24-r4 (build 2, engine `9bd596c`) - play build (engine `9bd596c`, launcher v3.2)
+## Test build 2026-12-25-r5 (shader pack, engine `d6e8a58`) - 13 more shader replacements (106 total) + f16_short
+
+**Shader pack: 13 more compiled shader replacements (106 `.dxil` total) + bit-exact `f16_short` narrowing;
+F10/F9, launcher v3.2 and all r3/r4 defaults unchanged.** r5 is engine `d6e8a58` on top of r4 build 2
+`9bd596c`; Play Nacho Launcher v3.2 (unchanged) and `LARP_EXPOSURE_LOG` / `LARP_AMBIENT_ROOM_SKY` stay off
+by default. Supersedes r4 build 2 for shader testing; r4 build 2 remains the fallback.
+
+- **`bin\shader-replace`: 175 files = 106 `.dxil` replacements + 64 `.views` + 5 `.interface`.** r4's 162
+  files are byte-identical; 13 new `.dxil` files were added: `19acd330dacc8f32.pixel`,
+  `2809db6c31de483d.compute`, `2af15279e972b948.pixel`, `43e24028d4a1faef.pixel`, `43fc2af1f70920f1.pixel`,
+  `456f02b52910aabc.pixel`, `64ea0f3428db6a24.pixel`, `6539386abadf88c7.pixel`, `6697dff15287e544.compute`,
+  `9d1d228b02e56a96.compute`, `a9a0b814cd938ec0.pixel`, `d9fcb8a4425fc59b.pixel`, `e732a8b4bea4c0dd.vertex`.
+  Each replaces only the translated code of that title program; the host interface (bindings) still comes
+  from the translation and is checked by `shader_replace.rs`.
+- **`f16_short` narrowing:** non-FAST_FP f32->f16 conversions in translated programs use the bit-exact short
+  form ported from larp-more-better v0.8.1 (same bits for normal/subnormal/zero/inf/NaN; fewer instructions);
+  unit test `f16_short_model_matches_the_emulation` added.
+- **Not a texture-streaming change:** these files replace shader code; texture streaming, `stream_budget`,
+  `texture_detail=full`, `lod_scale=0.25`, `grass_lod=0.5` and `tex_lod_scale_*=0.5` are unchanged. The zip's
+  `user.env` has the opt-in texture-distance experiment (not defaults) and `README-FIRST-nacho.txt` explains it.
+- Engine `bin\larp.exe`: 16,830,976 bytes, SHA-256 `F945471B11F50A3AD4329F306D85BC6F794500BCCDAB37DF281E56FB3E3CC71A` (test-build repo commit `d6e8a589785e4fb04e48eeab2bccadec185bcbe9` = r4
+  build 2 engine `9bd596c` + the 13 HLSLs/headers + `f16_short`; engine snapshot `nacho-lume-engine-source-d6e8a58.zip`).
+  Launcher `Play Nacho Launcher.exe` v3.2 unchanged: 97,280 bytes, SHA-256 `A28D7945DC8BA26F7A976CD78F4BA1AF2DB36CBDE2B98DC6C2AF9FA6BB50E37C`. No saves in the zip.
+- **RDNA 1 status: NOT yet hardware-run by the packager.** Offline checks on this tree: `cargo build --release
+  --locked -p larp` OK; `cargo test -p larp-gpu --lib` 192 passed / 15 ignored; `cargo test -p larp-hle --lib`
+  225 passed / 4 ignored; `cargo test -p larp-shader --lib` 101 passed; `cargo test -p larp-core --lib i18n`
+  3 passed + 2 **pre-existing** failures unrelated to r5 (9 bundled catalogs vs test expecting 11 incl. `ru`;
+  identical at r4 base `6b1243c`). Loader on the staged 175-file folder: `usable=106 with_structure_views=64
+  with_interface=5 refused=0`. Filtered translation of the 13 new hashes (`larp.exe translate --validate
+  --pipelines --list I:\GTA6\ROGUE`, `LARP_TRANSLATE_ONLY`, AMD host, wave64): 13/13 containers `replaced by`,
+  `validated`, `pipeline created`; `13 programs by our own code; 0 replacements refused, 0 for programs that
+  do not translate`.
+- Release assets: `nacho-test-build-2026-12-25-r5.zip` (85,159,603 bytes, SHA-256 `C2EE63FD66966A943F818CC8BCD127A3EB90F4D3E78B5DB9659FAB09C3C35866`), `nacho-test-build-2026-12-25-r5.sha256.txt`, `nacho-lume-engine-source-d6e8a58.zip` (17,784,512 bytes,
+  SHA-256 `385CC5AA46EB21F5E4B8B64A654BAD51C445F2020779F40FA1582A6083F6DD47`), `nacho-launcher-v3-source.zip` (85,119 bytes, SHA-256 `BCADDDDEB91D2E47B4181D7C005795787E92B017005F616B5FCC208FA2AB0311`).
+- Fallback: r4 build 2 or stable `nacho-v1.0.11` (Nacho-RDNA1). Rollback without the r4 zip: restore r4's
+  `bin\larp.exe` and delete the 13 new `.dxil` files.
+
+## Previous test build 2026-12-24-r4 (build 2, engine `9bd596c`) - play build (launcher v3.2)
 
 **F10 Sol look (mouse, sliders, Exit tab, reset warnings) + F9 painted performance card.** r4 is
 engine `9bd596c` on top of r3 `fb30abe` and Play Nacho Launcher v3.2 (unchanged). r3 defaults
