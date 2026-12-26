@@ -1,263 +1,187 @@
-// fd46520032208bed, compute: the auto-exposure luminance histogram. One console group (64 x 1, one wave of 64) a
-// 64 x 64 tile of the scene, 32 bins of the tile's log luminance, stored to texels (group x, group y, bin) of a
-// 3-D target. Written by hand from the translation's DXIL (the semantics below are its reading); no wave
-// operation, so the host's wave size does not matter (the driver picks wave32: 64 VGPRs, 16 waves a group).
+// Ported from Tequila shaders/replace/fd46520032208bed.compute.hlsl (GPL-3.0-or-later, adapted from
+// VODKA v0.8.1): binding declarations converted to larp-perf-next's replacement ABI
+// (promoted_abi.hlsli macros over t252/t253 and ResourceDescriptorHeap); see the sidecars'
+// entries. Algorithm body unchanged except where marked.
+#include "promoted_abi.hlsli"
+#define TAB0 (ud[1].x)
+#define TAB1 (ud[1].y)
+// fd46520032208bed, compute: local exposure histogram grid
+// One thread group per 64x64 pixel tile. Every pixel's log brightness goes into a 32 bin histogram (two
+// neighbouring bins, linear weights); the tile's column of the RWTexture3D gets the weighted sum and the weight.
 //
-// What the console program does.
-// - Views (table A = user-data dword 5, table B = dword 4): A+0x00 a 2-D texture of constants (texel (4, 0):
-//   .y Lmin, .z Lmax; texels (2, 0) and (3, 0): .xyz grade inputs); A+0x20 the scene colour and A+0x40 a second
-//   colour, both sampled with s0 at LOD 0; A+0x60 the 3-D target; A+0x80 a constant view, 16 rows c0..c15;
-//   B+0x80 a raw buffer whose first dword is the exposure scale.
-// - Pixels: thread t (a = t & 7, b = t >> 3) takes the 64 pixels x = 64 gx + a + 8 j, y = 64 gy + b + 8 i,
-//   i, j in 0..7; a pixel with x >= c15.z or y >= c15.w (unsigned) does nothing (partial tiles).
-// - Colour: u = c15.x (x + 0.5), v = c15.y (y + 0.5) (the console's multiply: a zero operand gives 0); a grade
-//   made of a row factor (depends on y) and a column factor (depends on x) from c5..c14 and texels (2, 0),
-//   (3, 0), times the scene colour at (u, v). With c0.x != 0 (bits) it is blended towards the second colour by
-//   saturate(c0.y w + c0.x), w = 0, or with c2.w != 0 (bits) a vignette weight from c1, c3, c4 (an exponential
-//   ease) times c2.w.
-// - Luminance: the colour times the exposure scale, Rec. 709 weights, clamped to [Lmin, Lmax]; t = (log2(L +
-//   1e-8) - log2(Lmin + 1e-8)) / max(1e-8, log2(Lmax + 1e-8) - log2(Lmin + 1e-8)). With s = 31 saturate(t), f
-//   its fraction, bin0 = min(uint(s), 31) and bin1 = min(bin0 + 1, 31) get the packed words
-//   (uint(512 t (1 - f)) << 16) | uint(512 (1 - f)) and (uint(512 t f) << 16) | uint(512 f), the low half of each
-//   cut to 16 bits, by LDS adds into the thread's own 32 words.
-// - Reduction: thread t < 32 reads bin t of the 64 threads' words in thread order 0..63 and keeps two floats,
-//   W += lo / 512 and S += ((lo / 512) log2(Lmin') (1 / range) + hi / 512) (1 / (1 / range)); it stores (S, W,
-//   S, S) to texel (gx, gy, t).
+// The title runs 64 threads, each with 64 pixels and its own 32 counters in groupshared memory.
 //
-// What is ours, and why it is the same.
-// - The words are integer sums, so any order of the adds gives the same word (mod 2^32). The only float sums
-//   are the reduction's, over the 64 per-thread words in thread order. A thread's words depend only on which
-//   pixels it took: the class (x & 7, y & 7) of the tile. Here a group of 512 threads takes the same tile;
-//   thread n works for class c = n & 63 (x & 7 = c & 7, y & 7 = c >> 3) on tile row (c >> 3) + 8 (n >> 6) and
-//   columns (c & 7) + 8 j, j = 0..7, and adds into class c's words. Class c's words are the console thread
-//   t = c's words, bit for bit; the reduction reads them in the same order with the same operations, so the
-//   stored texels are the console's.
-// - Every float operation is the translation's, in its order and form (`precise`: no reassociation,
-//   contraction or folding by dxc; the driver gets the same FMad, Saturate, FMax, Log, Exp, Frc and fdiv). What
-//   depends only on the group, a tile row or a tile column is computed once: the row terms (v, the row factor,
-//   the vignette's row term) by threads 0-63 and the column terms (u, the column factor, the vignette's column
-//   terms) by threads 64-127 into LDS, before the pixels. The translation recomputes per pixel the grade's 36
-//   fma/max/add, three log2, a reciprocal, two texel loads, three descriptor reads and the exposure load. The
-//   vignette's two exp2 are one, its argument chosen by the same test (the other result is never used).
-// - LDS: class c's word for bin k at dword 33 c + k (8448 bytes) and the 64 row and 64 column terms (2816
-//   bytes). The lanes of one add are 32 distinct classes, so with a common bin they fall in 32 distinct banks;
-//   the console's layout (32 words a thread, stride 32) put every lane with a common bin in one bank. The
-//   reduction's lanes are 32 bins of one class: distinct banks. Its 64 steps are unrolled (64 LDS loads).
-// - Bounds: every pixel of the tile is computed and those at x >= c15.z or y >= c15.w skip only the adds (the
-//   translation skips the pixel; nothing else it does has an effect), so a thread's eight samples issue
-//   together.
-// - Not the console's: the order of the adds into a word (integer, no effect), and which host thread computes a
-//   pixel. Bit identity of the per-pixel floats rests on the driver compiling each op as it compiles the
-//   translation's (RGA gfx1010: both use v_mad_f32/v_mac_f32 for FMad, v_rcp_f32 for 1/x).
+// What the translation does and this does not:
+// - It has a group sync around every use of groupshared memory: 15 while clearing, two for each of the 64
+//   pixels of a thread. A thread only touches its own counters until the end, so one sync before the
+//   histograms are added up is enough.
+// - It works out the colour ramps (two texel loads, 24 lerps) and the logs of the brightness limits for every
+//   pixel. The ramps' ends are the same for the whole dispatch, the vertical ramp changes with the row, the
+//   horizontal one with the column: they are worked out once, once per row and once per column.
+// - It fetches one pixel, waits, and works on it. Here a thread fetches its eight pixels of a row together.
+// - Its counters lie so that all threads in the same bin hit the same memory bank. Here the bin and the
+//   thread number are mixed (bin * 65 ^ thread), so that threads never share a bank, neither while counting
+//   nor when bin n of all threads is added up by thread n.
+// The arithmetic and the order of the sums are the translation's.
 //
-// Bindings: the translation's: user data b0 space0, 8 dwords (4: table B, 5: table A); t252, t253 space1; s0
-// space0; the views from the heap at the slots the table lists give (README "Descriptors").
-
-#include "view_heap_layout.hlsli"
-
-#define P precise
+// Promoted bindings: ud[1].z carries the byte offset of the exposure view. See the sidecars.
 
 cbuffer UserData : register(b0, space0) { uint4 ud[2]; };
+#define cb (promoted_cbv_f(TAB1, 4u))   // table 1 entry 4
 
-ByteAddressBuffer table_lists : register(t252, space1);
-ByteAddressBuffer view_shifts : register(t253, space1);
-SamplerState s0 : register(s0, space0);
+#define exposureBuf (promoted_raw_entry(TAB0, 4u))       // table 0 entry 4
+#define rampTex (promoted_tex(TAB1, 0u))         // table 1 entry 0: ramp scales, brightness limits
+#define sceneTex (promoted_tex(TAB1, 1u))         // table 1 entry 1
+#define blendTex (promoted_tex(TAB1, 2u))         // table 1 entry 2
+#define gridOut (promoted_uav3d(TAB1, 3u))         // table 1 entry 3
+SamplerState        s0          : register(s0, space0);
 
-static const uint MAX_BYTE = 2147483584u;
+#define BINS 32
+#define THREADS 64
+groupshared uint counters[BINS * THREADS];
 
-// ---- views ----
-uint entry(uint table, uint b) { return table_lists.Load(((table + b) >> 5u) << 2u); }
+uint slotOf(uint bin, uint thread) { return (bin * 65) ^ thread; }
 
-// A constant view: its rows as raw bytes (README "Descriptors").
-float4 cbv_row(uint e, uint row)
+static const float EPS = asfloat(0x322bcc77);   // 1e-8
+
+// A product the compiler does not take apart and multiply in another order
+float  mul0(float a, float b)   { return mad(a, b, 0.0f); }
+float3 mul0(float3 a, float3 b) { return mad(a, b, 0.0f); }
+
+// Weight of the blended picture before its limits, 0 to 1 over the shape's soft edge
+float shapeWeight(float dx, float dy)
 {
-    bool placed = (e >> 31u) != 0u;
-    ByteAddressBuffer b = ResourceDescriptorHeap[min(placed ? HEAP_VIEW_SLOT : e, NULL_SLOT)];
-    return asfloat(b.Load4((min((placed ? (e << 4u) : 0u) + (row << 4u), MAX_BYTE) >> 2u) << 2u));
+    const float a = mad(cb[3].w, dy, cb[3].z * dx) * cb[1].w;
+    const float b = mad(cb[3].y, dy, cb[3].x * dx) * cb[1].z;
+    const float q = max(0.0f, cb[4].w * mad(b, b, mad(a, a, -cb[4].x)));
+    // The title takes two powers and uses one; the one that counts is taken here
+    const bool  inside = 1.0f > q;
+    const float p = exp2(select(inside, -10.0f * q, 10.0f * (q - 2.0f)));
+    const float r = select(inside, 1.0f - p, asfloat(0x3f7f8034) + select(0.0f < q - 1.0f, p, 0.0f));
+    return cb[2].w * r;
 }
 
-// A raw buffer view's first dword: the heap view at e << 4 where placed, else the view's shift (t253).
-float raw_first(uint e)
+[numthreads(THREADS, 1, 1)]
+void main(uint3 gid : SV_GroupID, uint thread : SV_GroupIndex)
 {
-    bool placed = (e >> 31u) != 0u;
-    ByteAddressBuffer b = ResourceDescriptorHeap[min(placed ? HEAP_VIEW_SLOT : e, NULL_SLOT)];
-    uint at = placed ? (e << 4u) : view_shifts.Load(min(e, 2097151u) << 2u);
-    return asfloat(b.Load((min(at, MAX_BYTE) >> 2u) << 2u));
-}
+    uint i, k;
+    [unroll] for (i = 0; i < BINS; ++i) counters[slotOf(i, thread)] = 0;
 
-// ---- the translation's arithmetic ----
-float lmul(float a, float b) { P float p = a * b; P float r = (a == 0.0f || b == 0.0f) ? 0.0f : p; return r; }   // v_mul_legacy
-float fma_(float a, float b, float c) { P float r = mad(a, b, c); return r; }
-float add_(float a, float b) { P float r = a + b; return r; }
-float sub_(float a, float b) { P float r = a - b; return r; }
-float sat(float x) { P float r = saturate(x); return r; }
-float max_(float a, float b) { P float r = max(a, b); return r; }
-float min_(float a, float b) { P float r = min(a, b); return r; }
-float rcp_(float x) { P float r = 1.0f / x; return r; }
+    // Ends and middles of the two ramps
+    const float3 scaleV = rampTex.Load(int3(2, 0, 0)).xyz;
+    const float3 scaleH = rampTex.Load(int3(3, 0, 0)).xyz;
+    const float2 limits = rampTex.Load(int3(4, 0, 0)).yz;
+    const float  least  = cb[14].x;
+    const float3 topV = max(least, mad(cb[8].zzz, scaleV.xxx, cb[5].xyz));
+    const float3 endV = max(least, mad(cb[9].xxx, scaleV.zzz, cb[7].xyz));
+    const float3 midV = max(least, mad(cb[8].www, scaleV.yyy, cb[6].xyz));
+    const float3 topH = max(least, mad(cb[12].www, scaleH.xxx, cb[9].yzw));
+    const float3 endH = max(least, mad(cb[13].yyy, scaleH.zzz, cb[11].yzw));
+    const float3 midH = max(least, mad(cb[13].xxx, scaleH.yyy, cb[10].yzw));
+    const float3 bendV = mad(cb[13].zzz, mad(endV + topV, 0.5f, -midV), midV);
+    const float3 bendH = mad(cb[13].www, mad(endH + topH, 0.5f, -midH), midH);
+    const float3 upV = bendV - topV, downV = endV - bendV;
+    const float3 upH = bendH - topH, downH = endH - bendH;
 
-static const float EPS = asfloat(0x322BCC77u);    // 1e-8
-static const float EASE = asfloat(0x3F7F8034u);   // 0.998050...
-static const float LR = asfloat(0x3E59999Au);     // 0.2126
-static const float LG = asfloat(0x3F372474u);     // 0.7152
-static const float LB = asfloat(0x3D93A92Au);     // 0.0722
-static const float W512 = 1.953125e-03f;          // 1 / 512
+    const float logMin   = log2(EPS + limits.x);
+    const float logMax   = log2(EPS + limits.y);
+    const float perRange = 1.0f / max(EPS, logMax - logMin);
+    const float exposure = asfloat(exposureBuf.Load(promoted_view_shift(promoted_raw_entry(TAB0, 4u).slot)));
 
-// LDS: class c, bin k at 33 c + k; the tile's row and column terms.
-groupshared uint hist[64u * 33u];
-groupshared float4 row_terms[64];   // v, the row factor
-groupshared float row_vig[64];      // c15.y (y + 0.5) - c1.y
-groupshared float4 col_terms[64];   // u, the column factor
-groupshared float2 col_vig[64];     // c3.z (u - c1.x), c3.x (u - c1.x)
+    const bool  blends = asuint(cb[0].x) != 0;
+    const bool  shaped = asuint(cb[2].w) != 0;
+    const uint2 size   = asuint(cb[15].zw);
+    const uint2 first  = uint2(gid.x * 64 + (thread & 7), gid.y * 64 + (thread >> 3));
 
-[numthreads(512, 1, 1)]
-void main(uint3 gid : SV_GroupID, uint n : SV_GroupIndex)
-{
-    [unroll] for (uint z = 0u; z < 5u; z++) {
-        uint k = n + (z << 9u);
-        if (k < 64u * 33u) hist[k] = 0u;
+    // The horizontal ramp at this thread's eight columns
+    float  u[8];
+    float3 rampH[8];
+    [unroll] for (k = 0; k < 8; ++k)
+    {
+        const float fx = 0.5f + (float)(first.x + k * 8);
+        const float near = saturate(mad(cb[15].x, fx, -cb[11].x));
+        u[k] = mul0(cb[15].x, fx);
+        const float  t1 = saturate(saturate(cb[12].y * near) - cb[12].x);
+        const float  t0 = saturate(cb[10].x + saturate(cb[12].z * u[k]));
+        const float3 lo = mad(upH, t0, topH);
+        const float3 hi = mad(downH, t1, bendH);
+        rampH[k] = mad(hi - lo, u[k], lo);
     }
 
-    // ---- the group's constants ----
-    uint ta = ud[1].y;
-    uint tb = ud[1].x;
-    Texture2D<float4> consts = ResourceDescriptorHeap[min(entry(ta, 0x00u), NULL_SLOT)];
-    Texture2D<float4> scene = ResourceDescriptorHeap[min(entry(ta, 0x20u), NULL_SLOT)];
-    Texture2D<float4> other = ResourceDescriptorHeap[min(entry(ta, 0x40u), NULL_SLOT)];
-    uint ce = entry(ta, 0x80u);
-    float4 c0 = cbv_row(ce, 0u), c1 = cbv_row(ce, 1u), c2 = cbv_row(ce, 2u), c3 = cbv_row(ce, 3u);
-    float4 c4 = cbv_row(ce, 4u), c15 = cbv_row(ce, 15u);
-    float scale = raw_first(entry(tb, 0x80u));
-    float2 lim = consts.Load(int3(4, 0, 0)).yz;   // Lmin, Lmax
-    float log_lo = log2(add_(EPS, lim.x));
-    float inv = rcp_(max_(EPS, sub_(log2(add_(EPS, lim.y)), log_lo)));
+    for (uint row = 0; row < 64; row += 8)
+    {
+        const uint y = first.y + row;
+        if (size.y > y)
+        {
+            const float  fy = 0.5f + (float)y;
+            const float  v  = mul0(cb[15].y, fy);
+            const float  dy = mad(cb[15].y, fy, -cb[1].y);
+            const float  t1 = saturate(saturate(cb[8].x * saturate(mad(cb[15].y, fy, -cb[6].w))) - cb[7].w);
+            const float  t0 = saturate(cb[5].w + saturate(cb[8].y * v));
+            const float3 lo = mad(upV, t0, topV);
+            const float3 hi = mad(downV, t1, bendV);
+            const float3 rampV = mad(hi - lo, v, lo);
 
-    // ---- the tile's row (threads 0-63) and column (64-127) terms ----
-    if (n < 128u) {
-        float4 c5 = cbv_row(ce, 5u), c6 = cbv_row(ce, 6u), c7 = cbv_row(ce, 7u), c8 = cbv_row(ce, 8u);
-        float4 c9 = cbv_row(ce, 9u), c10 = cbv_row(ce, 10u), c11 = cbv_row(ce, 11u), c12 = cbv_row(ce, 12u);
-        float4 c13 = cbv_row(ce, 13u), c14 = cbv_row(ce, 14u);
-        float3 p2 = consts.Load(int3(2, 0, 0)).xyz;
-        float3 p3 = consts.Load(int3(3, 0, 0)).xyz;
-        float m = c14.x;
-        uint k = n & 63u;
-        if (n < 64u) {
-            // The row factor's corners (the translation's %321-%329, %336-%341, %345-%349, %358-%362, %369-%386).
-            float3 ga = float3(max_(m, fma_(c8.z, p2.x, c5.x)), max_(m, fma_(c8.z, p2.x, c5.y)), max_(m, fma_(c8.z, p2.x, c5.z)));
-            float3 gb = float3(max_(m, fma_(c9.x, p2.z, c7.x)), max_(m, fma_(c9.x, p2.z, c7.y)), max_(m, fma_(c9.x, p2.z, c7.z)));
-            float3 gc = float3(max_(m, fma_(c8.w, p2.y, c6.x)), max_(m, fma_(c8.w, p2.y, c6.y)), max_(m, fma_(c8.w, p2.y, c6.z)));
-            uint y = (gid.y << 6u) + k;
-            float fy = add_(0.5f, float(y));
-            float v = lmul(c15.y, fy);
-            float r280 = sat(add_(c5.w, sat(lmul(c8.y, v))));
-            float r290 = sat(sub_(sat(lmul(c8.x, sat(fma_(c15.y, fy, -c6.w)))), c7.w));
-            float3 row;
-            [unroll] for (uint q = 0u; q < 3u; q++) {
-                float gg = fma_(c13.z, fma_(add_(gb[q], ga[q]), 0.5f, -gc[q]), gc[q]);
-                float lo = fma_(sub_(gg, ga[q]), r280, ga[q]);
-                row[q] = fma_(sub_(fma_(sub_(gb[q], gg), r290, gg), lo), v, lo);
+            float3 colour[8];
+            [unroll] for (k = 0; k < 8; ++k)
+                colour[k] = sceneTex.SampleLevel(s0, float2(u[k], v), 0.0f).rgb;
+            [unroll] for (k = 0; k < 8; ++k)
+                colour[k] = mul0(rampV, colour[k]) * rampH[k];
+            [branch] if (blends)
+            {
+                float3 other[8];
+                float  shape[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+                [unroll] for (k = 0; k < 8; ++k)
+                    other[k] = blendTex.SampleLevel(s0, float2(u[k], v), 0.0f).rgb;
+                [branch] if (shaped)
+                {
+                    [unroll] for (k = 0; k < 8; ++k)
+                        shape[k] = saturate(shapeWeight(u[k] - cb[1].x, dy));
+                }
+                [unroll] for (k = 0; k < 8; ++k)
+                    colour[k] = mad(other[k] - colour[k], saturate(mad(shape[k], cb[0].y, cb[0].x)), colour[k]);
             }
-            row_terms[k] = float4(v, row);
-            row_vig[k] = fma_(c15.y, fy, -c1.y);
-        } else {
-            // The column factor's corners (%330-%335, %342-%344, %351-%356, %363-%376, %379-%392).
-            float3 gd = float3(max_(m, fma_(c12.w, p3.x, c9.y)), max_(m, fma_(c12.w, p3.x, c9.z)), max_(m, fma_(c12.w, p3.x, c9.w)));
-            float3 ge = float3(max_(m, fma_(c13.y, p3.z, c11.y)), max_(m, fma_(c13.y, p3.z, c11.z)), max_(m, fma_(c13.y, p3.z, c11.w)));
-            float3 gf = float3(max_(m, fma_(c13.x, p3.y, c10.y)), max_(m, fma_(c13.x, p3.y, c10.z)), max_(m, fma_(c13.x, p3.y, c10.w)));
-            uint x = (gid.x << 6u) + k;
-            float fx = add_(0.5f, float(x));
-            float u = lmul(c15.x, fx);
-            float r318 = sat(sub_(sat(lmul(c12.y, sat(fma_(c15.x, fx, -c11.x)))), c12.x));
-            float r320 = sat(add_(c10.x, sat(lmul(c12.z, u))));
-            float3 colf;
-            [unroll] for (uint q = 0u; q < 3u; q++) {
-                float gh = fma_(c13.w, fma_(add_(ge[q], gd[q]), 0.5f, -gf[q]), gf[q]);
-                float lo = fma_(sub_(gh, gd[q]), r320, gd[q]);
-                colf[q] = fma_(sub_(fma_(sub_(ge[q], gh), r318, gh), lo), u, lo);
+
+            [unroll] for (k = 0; k < 8; ++k)
+            {
+                const float3 lit = mul0(exposure, colour[k]);
+                const float lum = mad(asfloat(0x3d93a92a), lit.b, mad(asfloat(0x3e59999a), lit.r, asfloat(0x3f372474) * lit.g));
+                const float place = perRange * (log2(EPS + min(max(limits.x, lum), limits.y)) - logMin);
+                const float at = 31.0f * saturate(place);
+                const float next = frac(at), here = 1.0f - next;
+                const float sum = 512.0f * place;
+                // Bin 31 has no neighbour; its next is 0 then, and goes to bin 31 too: a slot past it is
+                // another thread's, which may still be clearing it.
+                const uint bin = (uint)at;
+                if (size.x > first.x + k * 8)
+                {
+                    InterlockedAdd(counters[slotOf(bin, thread)], ((uint)(sum * here) << 16) | (uint)(512.0f * here));
+                    InterlockedAdd(counters[slotOf(min(bin + 1, BINS - 1), thread)], ((uint)(sum * next) << 16) | (uint)(512.0f * next));
+                }
             }
-            col_terms[k] = float4(u, colf);
-            float d = sub_(u, c1.x);
-            col_vig[k] = float2(lmul(c3.z, d), lmul(c3.x, d));
         }
     }
 
     GroupMemoryBarrierWithGroupSync();
+    if (thread >= BINS)
+        return;
 
-    // ---- the pixels: class c = n & 63, tile row (c >> 3) + 8 (n >> 6), columns (c & 7) + 8 j ----
-    uint c = n & 63u;
-    uint ty = (c >> 3u) + ((n >> 6u) << 3u);
-    bool row_in = (gid.y << 6u) + ty < asuint(c15.w);
-    uint wide = asuint(c15.z);
-    uint xb = (gid.x << 6u) + (c & 7u);
-    float4 rt = row_terms[ty];
-    float v = rt.x;
-    bool blend = asuint(c0.x) != 0u;
-    bool vignette = asuint(c2.w) != 0u;
-
-    float3 col[8];
-    [unroll] for (uint j = 0u; j < 8u; j++) {
-        float4 ct = col_terms[(c & 7u) + (j << 3u)];
-        float3 s = scene.SampleLevel(s0, float2(ct.x, v), 0.0f).xyz;
-        [unroll] for (uint q = 0u; q < 3u; q++)
-            col[j][q] = lmul(lmul(rt[q + 1u], s[q]), ct[q + 1u]);
-    }
-
-    if (blend) {
-        float r249 = row_vig[ty];
-        [unroll] for (uint j = 0u; j < 8u; j++) {
-            uint tx = (c & 7u) + (j << 3u);
-            float w = 0.0f;
-            if (vignette) {
-                float2 cv = col_vig[tx];
-                float ry = lmul(c1.w, fma_(c3.w, r249, cv.x));
-                float rx = lmul(c1.z, fma_(c3.y, r249, cv.y));
-                float p = max_(0.0f, lmul(c4.w, fma_(rx, rx, fma_(ry, ry, -c4.x))));
-                bool near = 1.0f > p;
-                float e = exp2(near ? fma_(p, -10.0f, 0.0f) : fma_(add_(-2.0f, p), 10.0f, 0.0f));
-                float ease = near ? sub_(1.0f, e) : add_(EASE, 0.0f < add_(-1.0f, p) ? e : 0.0f);
-                w = lmul(c2.w, ease);
-            }
-            float k = sat(fma_(sat(max_(w, w)), c0.y, c0.x));
-            float3 o = other.SampleLevel(s0, float2(col_terms[tx].x, v), 0.0f).xyz;
-            [unroll] for (uint q = 0u; q < 3u; q++)
-                col[j][q] = fma_(sub_(o[q], col[j][q]), k, col[j][q]);
+    // Bin `thread` of all 64 histograms, in the title's order (the sums are floats)
+    const float range = 1.0f / perRange;
+    float weighted = 0.0f, weight = 0.0f;
+    for (i = 0; i < THREADS; i += 8)
+    {
+        uint part[8];
+        [unroll] for (k = 0; k < 8; ++k)
+            part[k] = counters[slotOf(thread, i + k)];
+        [unroll] for (k = 0; k < 8; ++k)
+        {
+            const float n = (1.0f / 512.0f) * (float)(part[k] & 0xffff);
+            const float s = (1.0f / 512.0f) * (float)(part[k] >> 16);
+            const float low = select(n == 0.0f, 0.0f, n * logMin);
+            weighted = mad(mad(low, perRange, s), range, weighted);
+            weight += n;
         }
     }
-
-    // ---- luminance, bins, adds ----
-    uint base = c * 33u;
-    [unroll] for (uint j = 0u; j < 8u; j++) {
-        float l = fma_(lmul(scale, col[j].y), LG, 0.0f);
-        l = fma_(LR, lmul(scale, col[j].x), l);
-        l = fma_(LB, lmul(scale, col[j].z), l);
-        float t = lmul(inv, sub_(log2(add_(EPS, min_(max_(lim.x, l), lim.y))), log_lo));
-        float t512 = fma_(t, 512.0f, 0.0f);
-        float s31 = fma_(sat(max_(t, t)), 31.0f, 0.0f);
-        float f = frac(s31);
-        float g = sub_(1.0f, f);
-        uint bin0 = min(uint(s31), 31u);
-        uint bin1 = min(bin0 + 1u, 31u);
-        uint add0 = (uint(lmul(t512, g)) << 16u) | (uint(fma_(g, 512.0f, 0.0f)) & 0xFFFFu);
-        uint add1 = (uint(lmul(t512, f)) << 16u) | (uint(fma_(f, 512.0f, 0.0f)) & 0xFFFFu);
-        if (row_in && xb + (j << 3u) < wide) {
-            InterlockedAdd(hist[base + bin0], add0);
-            InterlockedAdd(hist[base + bin1], add1);
-        }
-    }
-
-    GroupMemoryBarrierWithGroupSync();
-
-    // ---- the reduction: bin n over the classes in the console's thread order ----
-    if (n < 32u) {
-        float range = rcp_(inv);
-        float sw = 0.0f, sl = 0.0f;
-        [unroll] for (uint t = 0u; t < 64u; t++) {
-            uint w = hist[t * 33u + n];
-            float lo = float(w & 0xFFFFu);
-            float hi = float(w >> 16u);
-            sw = fma_(W512, lo, sw);
-            sl = fma_(fma_(lmul(fma_(lo, W512, 0.0f), log_lo), inv, fma_(hi, W512, 0.0f)), range, sl);
-        }
-        RWTexture3D<float4> target = ResourceDescriptorHeap[min(entry(ta, 0x60u), NULL_SLOT)];
-        target[uint3(gid.x, gid.y, n)] = float4(sl, sw, sl, sl);
-    }
+    gridOut[uint3(gid.xy, thread)] = float4(weighted, weight, weighted, weighted);
 }

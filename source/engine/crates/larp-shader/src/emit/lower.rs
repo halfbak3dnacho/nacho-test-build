@@ -2211,6 +2211,13 @@ pub(super) fn native_float() -> bool {
     HOST_IS_AMD.load(std::sync::atomic::Ordering::Relaxed) && super::amd_native_float()
 }
 
+/// Whether `f16_bits` may use the one-instruction hardware narrowing for a rounding request:
+/// only nearest-even callers when `FAST_FP` is on; round-toward-zero stays exact (the host
+/// conversion's rounding is implementation-defined).
+pub(crate) fn f16_fast_path(rtz: bool) -> bool {
+    !rtz && super::fast_fp()
+}
+
 /// Tells the translator whether the host GPU is AMD (`VendorId == 0x1002`),
 /// enabling AMD-only workarounds (such as BVH builder atomic UAV fences)
 /// without affecting NVIDIA GPUs.
@@ -5416,11 +5423,13 @@ impl<'a> Lower<'a> {
 
     /// The hardware's maximum (`max`) or minimum of two floats: as DXIL's
     /// FMax/FMin, but -0 orders below +0 (RDNA2 ISA, `v_max_f32`), where
-    /// the compare and select DXIL specifies gives either zero.
+    /// the compare and select DXIL specifies gives either zero. Native
+    /// FMax/FMin directly on AMD hosts with native float forms or when
+    /// `FAST_FP` is on.
     fn max_min(&mut self, max: bool, a: V, b: V) -> V {
         let c = self.cur;
         let r = self.binary(if max { 35 } else { 36 }, a, b);
-        if native_float() {
+        if native_float() || super::fast_fp() {
             return r;
         }
         let (ia, ib) = (self.as_int(a), self.as_int(b));
@@ -5468,11 +5477,36 @@ impl<'a> Lower<'a> {
     /// zero; a NaN keeps the top of its payload, quieted (as RDNA2 converts).
     fn f16_bits(&mut self, f: V, rtz: bool) -> V {
         let how = super::host_half_convert(rtz);
-        if how != super::half_check::CardHalf::Off {
+        // The exact card conversion first where it is already the whole path. The
+        // nearest-even remainder form is exact but several operations; a listed
+        // FAST_FP program takes the one-operation hardware conversion below instead.
+        if how != super::half_check::CardHalf::Off
+            && !(how == super::half_check::CardHalf::Remainder && !rtz)
+        {
             let (c, x) = (self.cur, self.as_int(f));
             return self.s.half_by_card(c, x, rtz, how);
         }
         let c = self.cur;
+        // `LARP_SHADER_OPT` bit 512 (`FAST_FP`, ported from VODKA v0.8.1's
+        // `fast_fp` path; scoped by `LARP_FAST_FP_HASHES`): one hardware
+        // conversion in place of the software rounding sequence below (about
+        // 50 integer ops per narrowing). The host conversion's rounding is
+        // implementation-defined (D3D permits toward-zero; DXIL's
+        // legacyF32ToF16 is documented as toward-zero and native NVIDIA does
+        // so, while other hosts have been observed to round to nearest-even),
+        // so the round-toward-zero callers (`rtz`, e.g. `v_cvt_pkrtz_f16_f32`)
+        // always keep the exact sequence and only the nearest-even callers take
+        // the opt-in fast path. Its upper 16 bits are masked off so only the
+        // half in the low bits reaches the callers.
+        if f16_fast_path(rtz) {
+            let one = self.s.op(c, "legacyF32ToF16", Attr::ReadNone, self.s.t.i32, 130, &[f]);
+            let mask = self.s.m.i32(0xFFFF);
+            return self.s.m.bin(c, Bin::And, one, mask);
+        }
+        if how != super::half_check::CardHalf::Off {
+            let x = self.as_int(f);
+            return self.s.half_by_card(c, x, rtz, how);
+        }
         // Bit-exact short form (ported from larp-more-better v0.8.1 `f16_short`, GPL-3.0-or-later,
         // from its `emit/f16native.rs`): normal halves as before; below the smallest normal half,
         // `fptoui(round(|x| * 2^24))` via the exact exponent addition (`+ 0x0C00_0000`) replaces

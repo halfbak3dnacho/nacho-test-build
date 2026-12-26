@@ -116,6 +116,8 @@ fn host_values(hash: &mut blake3::Hasher) {
         hash.update(&[0]);
     }
     // And which clean-up passes ran over the translated code.
+    // (`LARP_FAST_FP_HASHES` is not a host-wide value here: each program's membership is
+    // in `larp_shader::emit::rules_for`, so changing the list only re-keys listed programs.)
     // And `LARP_NO_LIVE_QUADS` as it comes out on this host, an AMD card's default included
     // (the host device is made by now): nothing when it takes no program, so the keys of
     // other hosts stay as they were. The learned list is keyed per program (`cached`).

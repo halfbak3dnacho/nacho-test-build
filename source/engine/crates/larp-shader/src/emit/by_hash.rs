@@ -612,6 +612,13 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     }
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
+    // FAST_FP by the per-program hash list (`LARP_FAST_FP_HASHES`): membership is per
+    // program, so a list change re-translates only the programs whose membership changed
+    // (the global `LARP_SHADER_OPT` bit is in the host signature).
+    if super::fast_fp_selected(h) {
+        f.u64(8);
+        any = true;
+    }
     if any { *f.0.finalize().as_bytes() } else { NO_RULES }
 }
 

@@ -10,8 +10,19 @@ names another. The mechanism, the folder's lookup and what it checks: `crates/la
 - `<hash>`: the program's 16 lower-case hex digits as the layer's log prints them (`hash=` in "first bind",
   "shader translated").
 - `<stage>`: `compute`, `pixel`, `vertex` or `mesh` (profiles `cs_6_6`, `ps_6_6`, `vs_6_6`, `ms_6_6`; entry
-  `main`).
+  `main`). Ported replacements keep their upstream credit header; see `SOURCE.md` at the repository root.
 - Nothing derived from the title's files goes in this folder beyond what the HLSL itself states.
+
+## Contents
+
+- [The one rule: you replace the code, not the interface](#the-one-rule-you-replace-the-code-not-the-interface)
+- [Bindings](#bindings)
+- [Per stage](#per-stage)
+- [Ray tracing](#ray-tracing)
+- [A program that does not translate](#a-program-that-does-not-translate)
+- [From a translation](#from-a-translation)
+- [Compiling](#compiling)
+- [What the log says](#what-the-log-says)
 
 ## The one rule: you replace the code, not the interface
 

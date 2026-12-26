@@ -52,8 +52,9 @@ pub const SOURCES: &str = env!("LARP_SHADER_SOURCES");
 /// How many files [`SOURCES`] is the digest of.
 pub const SOURCE_FILES: &str = env!("LARP_SHADER_SOURCE_FILES");
 
-/// The switches the translation of a shader reads (`LARP_...`): part of
-/// what a kept translation was made with.
+/// The switches the translation of a shader reads for every program (`LARP_...`): part of
+/// what a kept translation was made with. Per-program hash lists (such as
+/// `LARP_FAST_FP_HASHES`) are keyed per program in `emit::rules_for` instead.
 pub const SWITCHES: &[&str] = &[
     "LARP_BVH_FENCES",
     "LARP_DEFER_DISCARDS",
