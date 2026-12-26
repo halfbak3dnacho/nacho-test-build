@@ -8,7 +8,19 @@ The stable v1.0.11 build (engine `9a411b6` + Play Nacho Launcher v3) lives in
 [halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1): source in the
 repository (tag `nacho-v1.0.11`), compiled package as the `nacho-low-tier.zip` release asset.
 
-## Current test build: 2026-12-25-r5 (engine `d6e8a58`, launcher v3.2)
+## Current test build: 2026-12-25-r6 (engine `dece672`, launcher v3.2)
+
+- Engine source: `source/engine/` (test-build repo commit `dece672b6cdcc75e022a8de2390c24094942a0b9` on top of r5 package `af2ed70`: + FAST_FP
+  (`LARP_SHADER_OPT` bit 512 + 40-hash `LARP_FAST_FP_HASHES`, per-program rules digest in `emit::by_hash::rules_for`)
+  + 11 new / 2 upgraded replacement HLSLs + 2 interface sidecars under `shaders/replace/`; 117 `.hlsl` total).
+  Built binary: `bin/larp.exe` 16,842,240 bytes SHA-256 `A8FD50C263D2D713E0D62CAB028B30BAC33A72DA107D4566F7B97FE49400812F`.
+- Launcher source: `source/launcher/` (v3.2 unchanged: `-- -skipToIIS` intro skip + low-tier profile
+  defaults). Built binary: `Play Nacho Launcher.exe` 97,280 bytes SHA-256 `A28D7945DC8BA26F7A976CD78F4BA1AF2DB36CBDE2B98DC6C2AF9FA6BB50E37C`.
+- Release source snapshots: `nacho-lume-engine-source-dece672.zip` (17,886,729 bytes, SHA-256 `A08E4433CAA367884DD1646BA82365D115C6D1A7F290B00AE8A0FB251097F03F`),
+  `nacho-launcher-v3-source.zip` (85,119 bytes, SHA-256 `BCADDDDEB91D2E47B4181D7C005795787E92B017005F616B5FCC208FA2AB0311`).
+- Release package: `nacho-test-build-2026-12-25-r6.zip` (85,310,853 bytes, SHA-256 `E4257E4ABCE3B3DA046D09A0CA7814E67FCC88C4C0D4968907F14D98721341D1`) + `nacho-test-build-2026-12-25-r6.sha256.txt`.
+
+## Previous test build: 2026-12-25-r5 (engine `d6e8a58`, launcher v3.2)
 
 - Engine source: `source/engine/` (test-build repo commit `d6e8a589785e4fb04e48eeab2bccadec185bcbe9` on top of r4 package `6b1243c`:
   + 13 replacement HLSLs and headers under `shaders/replace/` + bit-exact `f16_short` narrowing in
@@ -113,3 +125,26 @@ larp-amd / larp / VIctory by Marvisak and contributors
 (https://github.com/Marvisak/VIctory, GPL-3.0-or-later); the upstream `LICENSE` and `CHANGELOG.md`
 are kept in `source/engine/`. No game files, game code or game assets are included; not
 affiliated with Rockstar Games or Take-Two Interactive.
+
+### Credits for the FAST_FP and shader-replacement port
+
+- **VGLALALA/vodka-rdna v0.8.1** (GPL-3.0-or-later): replacement compute shaders
+  `0908c3a85098c08c`, `6f225b641c5b0708` (with `water_transmission.hlsli`),
+  `a25ed0e3d4d521ba`, `b1317a69b11072be` and `eae3498e6553afa8`, and the `fast_fp`
+  optimizer pass adapted as `FAST_FP` (`LARP_SHADER_OPT` bit 512, default-on 40-hash
+  `LARP_FAST_FP_HASHES` list). Pulled from the Nacho Cheese high-tier tree, where they were
+  adapted to this layer's replacement ABI (`promoted_abi.hlsli`, `t252`/`t253`,
+  `ResourceDescriptorHeap`); modified/adapted, not an exact merge of upstream.
+- **Tequila v0.6.0** (recompdev/tequila, GPL-3.0-or-later; adapted from VODKA v0.8.1):
+  replacement compute shaders `2dc364df5d3278b8`, `940c2635dc1312f4`, `34fb51b8a0312e82`,
+  `fd46520032208bed`, `f0c91b4d2578f5bf` and `8cb27ccf2d50c606`, converted to this layer's
+  replacement ABI via `promoted_abi.hlsli`. Pulled from the Nacho Cheese high-tier tree;
+  adapted, not an exact merge.
+- **VGLALALA/vodka-rdna v1.5.0-pre.4** (GPL-3.0-or-later): improved RDNA-oriented replacement
+  HLSLs `2dc364df5d3278b8`, `34fb51b8a0312e82`, `940c2635dc1312f4`, `f0c91b4d2578f5bf`
+  (compute) and `456f02b52910aabc` (pixel), on the four Tequila computes above; plus hair
+  strand visibility-buffer pixel `2d0cace65bc05bb2` (`shaders/replace/`, code unmodified,
+  credit header added by Nacho Cheese). Pulled through the high-tier tree; the four computes
+  are adapted combinations, not exact merges of upstream.
+- **larp-more-better v0.8.1** (GPL-3.0-or-later; `emit/f16native.rs`): bit-exact short
+  f32->f16 narrowing (`f16_short` in `crates/larp-shader/src/emit/lower.rs`).

@@ -1,3 +1,17 @@
+## 2026-12-25-r6 (shader/translation pack, engine `dece672`, launcher v3.2) quick checks
+
+1. Launch through `Play Nacho Launcher.exe` as before (intro skip, low-tier profile, unchanged defaults).
+2. Play the same route/areas as r5: water/transmission passes, clouds, indirect lighting/final gather, temporal
+   resolve, material masks, hair strands, DoF composite and luminance histogram. Watch for black/wrong/missing
+   materials, flicker, water artifacts or crashes that were not in r5; note area, F9 fps/VRAM and attach
+   `logs\play.log`.
+3. FAST_FP check: it is on by default for the 40-hash hot list. If artifacts appear after r6 only in listed
+   programs, set `LARP_FAST_FP_HASHES=0` in `user.env` (exact old output) and report whether the artifact goes
+   away; compare with r5 first (same save/settings).
+4. F9 still cycles off -> small strip -> full card -> off; F10 still opens/closes; a plain launch still logs no
+   `exposure:` lines. Texture streaming/LOD is unchanged by r6.
+5. Rollback: use the r5 zip, or restore r5's `bin\larp.exe` and `bin\shader-replace` folder.
+
 ## 2026-12-25-r5 (shader pack, engine `d6e8a58`, launcher v3.2) quick checks
 
 1. Launch through `Play Nacho Launcher.exe` as before (intro skip, low-tier profile, unchanged defaults).

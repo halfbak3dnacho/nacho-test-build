@@ -6,7 +6,48 @@ and the **build source** (`source/`). It is **not the stable release**. The stab
 [nacho-v1.0.11 release of halfbak3dnacho/Nacho-RDNA1](https://github.com/halfbak3dnacho/Nacho-RDNA1/releases/tag/nacho-v1.0.11);
 its source is the Nacho-RDNA1 repository at tag `nacho-v1.0.11`.
 
-## Test build 2026-12-25-r5 (shader pack, engine `d6e8a58`) - 13 more shader replacements (106 total) + f16_short
+## Test build 2026-12-25-r6 (shader/translation pack, engine `dece672`) - FAST_FP + 11 new / 2 upgraded replacements (117 total)
+
+**FAST_FP, 11 new and 2 upgraded shader replacements, and 2 water interface sidecars; F10/F9, launcher v3.2
+and all r3/r4/r5 defaults unchanged.** r6 is engine `dece672` on top of r5 `d6e8a58`; Play Nacho
+Launcher v3.2 (unchanged) and `LARP_EXPOSURE_LOG` / `LARP_AMBIENT_ROOM_SKY` stay off by default. Supersedes r5
+for shader/translation testing; r5 remains the fallback.
+
+- **`bin\shader-replace`: 188 files = 117 `.dxil` replacements + 64 `.views` + 7 `.interface`.** r5 had 175
+  (106 + 64 + 5); 173 of r5's files are byte-identical. Two `.dxil` were upgraded to RDNA versions:
+  `456f02b52910aabc.pixel`, `fd46520032208bed.compute`. Eleven `.dxil` were added: `0908c3a85098c08c.compute`,
+  `2d0cace65bc05bb2.pixel` (hair), `2dc364df5d3278b8.compute`, `34fb51b8a0312e82.compute`,
+  `6f225b641c5b0708.compute`, `8cb27ccf2d50c606.compute`, `940c2635dc1312f4.compute`,
+  `a25ed0e3d4d521ba.compute`, `b1317a69b11072be.compute`, `eae3498e6553afa8.compute`,
+  `f0c91b4d2578f5bf.compute`. Two `.interface` were added for `6871d6e4b3ac9a10.compute` and
+  `926c46bab3b86bd6.compute` (water passes that do not translate; now replaced without a translation).
+- **`FAST_FP`** (`LARP_SHADER_OPT` bit 512; default-on 40-hash `LARP_FAST_FP_HASHES` list): nearest-even f16
+  narrowing uses hardware `legacyF32ToF16`; native `FMax`/`FMin`; round-toward-zero callers and passing exact
+  `half_check` paths stay exact. Fast-math tradeoff on listed programs; `LARP_FAST_FP_HASHES=0` disables it.
+  Per-program membership is in the shader cache rules digest, so list edits only re-translate affected programs.
+- **Credits:** VODKA v0.8.1 (five computes + `water_transmission.hlsli` + `fast_fp`), Tequila v0.6.0 (six
+  computes, four with VODKA v1.5.0-pre.4 RDNA versions), VODKA v1.5.0-pre.4 (`2dc364df`, `34fb51b8`,
+  `940c2635`, `f0c91b4d`, `456f02b5`, hair `2d0cace6`), larp-more-better v0.8.1 (`f16_short`). Pulled through
+  the Nacho Cheese high-tier tree and adapted where stated; full text in `SOURCE.md` and HLSL headers.
+- **Defaults unchanged / not a texture-streaming change:** `user.env` keeps the opt-in texture-distance note;
+  shader replacements and FAST_FP do not change texture loading, budget or LOD distances.
+- Engine `bin\larp.exe`: 16,842,240 bytes, SHA-256 `A8FD50C263D2D713E0D62CAB028B30BAC33A72DA107D4566F7B97FE49400812F` (test-build repo commit `dece672b6cdcc75e022a8de2390c24094942a0b9` =
+  r5 `d6e8a58` + FAST_FP + 11 new / 2 upgraded HLSLs + 2 interface sidecars; engine snapshot
+  `nacho-lume-engine-source-dece672.zip`). Launcher `Play Nacho Launcher.exe` v3.2 unchanged:
+  97,280 bytes, SHA-256 `A28D7945DC8BA26F7A976CD78F4BA1AF2DB36CBDE2B98DC6C2AF9FA6BB50E37C`. No saves in the zip.
+- **RDNA 1 status: NOT yet hardware-run by the packager.** Offline checks: `cargo build --release --locked -p
+  larp` OK; `cargo test --release --locked -p larp-shader --lib` 105 passed / 0 failed / 5 ignored; loader on the
+  staged 188-file folder `usable=117 with_structure_views=64 with_interface=7 refused=0`; filtered translation
+  of the 15 affected hashes (`I:\GTA6\ROGUE`, AMD host, wave64) 15/15 replaced, 15/15 validated, 15/15
+  pipelines, 0 refused; FAST_FP default vs `off` shrinks `f8425d3c03df62a0` 47,484 -> 22,520 B and leaves
+  out-of-list `4e35b816f2f91d68` identical.
+- Release assets: `nacho-test-build-2026-12-25-r6.zip` (85,310,853 bytes, SHA-256 `E4257E4ABCE3B3DA046D09A0CA7814E67FCC88C4C0D4968907F14D98721341D1`), `nacho-test-build-2026-12-25-r6.sha256.txt`,
+  `nacho-lume-engine-source-dece672.zip` (17,886,729 bytes, SHA-256 `A08E4433CAA367884DD1646BA82365D115C6D1A7F290B00AE8A0FB251097F03F`), `nacho-launcher-v3-source.zip` (85,119 bytes,
+  SHA-256 `BCADDDDEB91D2E47B4181D7C005795787E92B017005F616B5FCC208FA2AB0311`).
+- Fallback: r5 or stable `nacho-v1.0.11` (Nacho-RDNA1). Quick rollback: restore r5's `bin\larp.exe` and
+  `bin\shader-replace` folder (or the r5 zip).
+
+## Previous test build 2026-12-25-r5 (shader pack, engine `d6e8a58`) - 13 more shader replacements (106 total) + f16_short
 
 **Shader pack: 13 more compiled shader replacements (106 `.dxil` total) + bit-exact `f16_short` narrowing;
 F10/F9, launcher v3.2 and all r3/r4 defaults unchanged.** r5 is engine `d6e8a58` on top of r4 build 2
