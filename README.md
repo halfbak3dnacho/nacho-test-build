@@ -38,7 +38,7 @@ by default. Supersedes r4 build 2 for shader testing; r4 build 2 remains the fal
   --pipelines --list I:\GTA6\ROGUE`, `LARP_TRANSLATE_ONLY`, AMD host, wave64): 13/13 containers `replaced by`,
   `validated`, `pipeline created`; `13 programs by our own code; 0 replacements refused, 0 for programs that
   do not translate`.
-- Release assets: `nacho-test-build-2026-12-25-r5.zip` (85,159,603 bytes, SHA-256 `C2EE63FD66966A943F818CC8BCD127A3EB90F4D3E78B5DB9659FAB09C3C35866`), `nacho-test-build-2026-12-25-r5.sha256.txt`, `nacho-lume-engine-source-d6e8a58.zip` (17,784,512 bytes,
+- Release assets: `nacho-test-build-2026-12-25-r5.zip` (85,160,558 bytes, SHA-256 `64EB4B10C23864D3D7F855C6CE4A5A9771D24015586801E85D360C719CA85BA4`), `nacho-test-build-2026-12-25-r5.sha256.txt`, `nacho-lume-engine-source-d6e8a58.zip` (17,784,512 bytes,
   SHA-256 `385CC5AA46EB21F5E4B8B64A654BAD51C445F2020779F40FA1582A6083F6DD47`), `nacho-launcher-v3-source.zip` (85,119 bytes, SHA-256 `BCADDDDEB91D2E47B4181D7C005795787E92B017005F616B5FCC208FA2AB0311`).
 - Fallback: r4 build 2 or stable `nacho-v1.0.11` (Nacho-RDNA1). Rollback without the r4 zip: restore r4's
   `bin\larp.exe` and delete the 13 new `.dxil` files.
@@ -234,8 +234,11 @@ RDNA 1 testers (RX 5000 series / related RDNA 1 Radeon Pro cards; 6-8 GB target)
 
 ## Source and license
 
-- Engine: modified LumeGX 1.0.8 by gabztoo and contributors (GPL-3.0-or-later), plus the
-  patches and commits listed above; complete corresponding source of this test build is
+- Engine: modified LumeGX 1.0.8 by gabztoo and contributors (GPL-3.0-or-later; pulled from and
+  modified/adapted here, not an exact merge), including SonicRaT's replacement-shader work
+  (LumeGX-RDNA1 PR #45 / commit `4cd580f`), plus the patches and commits listed above. LumeGX is
+  itself a modified version of larp-amd / larp / VIctory by Marvisak and contributors
+  (https://github.com/Marvisak/VIctory, GPL-3.0-or-later). Complete corresponding source of this test build is
   `source/engine/` in this repository (also attached as `nacho-lume-engine-source-54d687f.zip`).
   See [SOURCE.md](SOURCE.md) and the stable source notes in
   [halfbak3dnacho/Nacho-RDNA1 SOURCE.md](https://github.com/halfbak3dnacho/Nacho-RDNA1/blob/main/SOURCE.md).

@@ -18,7 +18,7 @@ repository (tag `nacho-v1.0.11`), compiled package as the `nacho-low-tier.zip` r
   defaults). Built binary: `Play Nacho Launcher.exe` 97,280 bytes SHA-256 `A28D7945DC8BA26F7A976CD78F4BA1AF2DB36CBDE2B98DC6C2AF9FA6BB50E37C`.
 - Release source snapshots: `nacho-lume-engine-source-d6e8a58.zip` (17,784,512 bytes, SHA-256 `385CC5AA46EB21F5E4B8B64A654BAD51C445F2020779F40FA1582A6083F6DD47`),
   `nacho-launcher-v3-source.zip` (85,119 bytes, SHA-256 `BCADDDDEB91D2E47B4181D7C005795787E92B017005F616B5FCC208FA2AB0311`).
-- Release package: `nacho-test-build-2026-12-25-r5.zip` (85,159,603 bytes, SHA-256 `C2EE63FD66966A943F818CC8BCD127A3EB90F4D3E78B5DB9659FAB09C3C35866`) + `nacho-test-build-2026-12-25-r5.sha256.txt`.
+- Release package: `nacho-test-build-2026-12-25-r5.zip` (85,160,558 bytes, SHA-256 `64EB4B10C23864D3D7F855C6CE4A5A9771D24015586801E85D360C719CA85BA4`) + `nacho-test-build-2026-12-25-r5.sha256.txt`. Credit-update re-zip: README/credit files only; binaries/shaders unchanged.
 
 ## Previous test build: 2026-12-24-r4 (build 2, engine `9bd596c`)
 
@@ -106,7 +106,10 @@ shipped in the `nacho-test-2026-12-22-r2` release zip. The release zips carry no
 GPL-3.0-or-later; see [LICENSE](LICENSE), `source/engine/LICENSE` and
 `source/launcher/README.md`. Upstream engine: LumeGX-RDNA1 (LumeGX 1.0.8) by gabztoo and
 contributors, https://github.com/gabztoo/LumeGX-RDNA1, commit
-`d9b9e5e787613f529fd77745aad0505a9972d2c5` (tag `v1.0.8`). LumeGX is a modified version of
-larp-amd / larp / VIctory by Marvisak and contributors; the upstream `LICENSE` and `CHANGELOG.md`
+`d9b9e5e787613f529fd77745aad0505a9972d2c5` (tag `v1.0.8`). LumeGX 1.0.8 includes SonicRaT's
+replacement-shader work (PR #45 / commit `4cd580f`), which this build pulls and
+modified/adapted (not an exact merge of upstream). LumeGX is a modified version of
+larp-amd / larp / VIctory by Marvisak and contributors
+(https://github.com/Marvisak/VIctory, GPL-3.0-or-later); the upstream `LICENSE` and `CHANGELOG.md`
 are kept in `source/engine/`. No game files, game code or game assets are included; not
 affiliated with Rockstar Games or Take-Two Interactive.

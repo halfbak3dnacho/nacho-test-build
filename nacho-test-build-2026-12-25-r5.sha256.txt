@@ -1,7 +1,7 @@
 nacho public test build 2026-12-25-r5 (shader pack: 13 more compiled shader replacements -> 106 total + bit-exact f16_short narrowing; r4's 162 shader-replace files unchanged; F10/F9, launcher v3.2 and r3/r4 defaults unchanged)
 Zip: nacho-test-build-2026-12-25-r5.zip
-Zip bytes: 85159603
-Zip SHA-256: C2EE63FD66966A943F818CC8BCD127A3EB90F4D3E78B5DB9659FAB09C3C35866
+Zip bytes: 85160558
+Zip SHA-256: 64EB4B10C23864D3D7F855C6CE4A5A9771D24015586801E85D360C719CA85BA4
 Entries: 202 (files + empty dirs), forward-slash paths, root nacho-public-test-20261225-r5/
 Engine: bin/larp.exe 16,830,976 bytes SHA-256 F945471B11F50A3AD4329F306D85BC6F794500BCCDAB37DF281E56FB3E3CC71A
 Launcher: Play Nacho Launcher.exe 97,280 bytes SHA-256 A28D7945DC8BA26F7A976CD78F4BA1AF2DB36CBDE2B98DC6C2AF9FA6BB50E37C (v3.2 unchanged: `-- -skipToIIS` intro skip; low-tier profile defaults)
@@ -11,3 +11,4 @@ r3/r4 defaults unchanged: LARP_EXPOSURE_LOG / LARP_AMBIENT_ROOM_SKY OFF (opt-in)
 Supersedes: 2026-12-24-r4 (build 2) for shader testing; r4 remains the fallback (rollback = r4 bin/larp.exe + delete the 13 new .dxil files).
 Source (GPL-3.0-or-later): nacho-lume-engine-source-d6e8a58.zip (git d6e8a58) + nacho-launcher-v3-source.zip (v3.2 source, unchanged from r4).
 Status: NOT yet hardware-run on RDNA1; offline only: build OK; larp-gpu 192 passed/15 ignored; larp-hle 225 passed/4 ignored; larp-shader 101 passed; loader usable=106 refused=0; filtered translate of the 13 new hashes: 13 replaced, 13 validated, 13 pipelines, 0 refused; no saves in zip.
+Credit update: package README credits expanded (LumeGX-RDNA1/gabztoo, SonicRaT PR #45, VIctory/Marvisak; modified/adapted, not exact merge); binaries/shaders unchanged.
